@@ -1,4 +1,6 @@
-package sisco.ass02.n_body_seq;
+package n_body_seq;
+
+import shared.Body;
 
 import java.util.ArrayList;
 

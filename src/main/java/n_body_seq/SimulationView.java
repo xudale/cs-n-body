@@ -1,4 +1,7 @@
-package sisco.ass02.n_body_seq;
+package n_body_seq;
+
+import shared.Body;
+import shared.P2d;
 
 import java.awt.Graphics;
 import java.awt.Graphics2D;

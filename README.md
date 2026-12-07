@@ -75,3 +75,39 @@ The deliverable must be a zipped folder `Assignment-02`, to be submitted on the 
 
 
 
+
+
+## Platform-thread implementation
+
+The project owns its reusable model in `shared`: `Body`, `P2d`,
+`V2d`, `InfiniteForceException`, and `NullVectorException`. These classes were
+adapted from the professor's source and are shared by the sequential reference
+and platform-thread version, and are available for the future executor and GUI
+versions. No dependency on the separate course repository is required. The gravitational formula,
+time step (`0.001`), contribution order, and coincident-position behavior are preserved.
+
+A fixed set of platform workers owns disjoint ranges of bodies. At every step,
+workers update velocities, meet at a custom monitor barrier, update positions,
+and meet at the barrier again. The barrier uses `synchronized`, `wait`,
+`notifyAll`, and a generation counter. A worker failure aborts the barrier so
+that its peers are not left waiting forever. The caller joins every worker.
+
+With JDK 21, compile from this project directory:
+
+```sh
+mvn compile
+```
+
+Run the headless platform version (arguments: bodies, steps, workers):
+
+```sh
+java -cp target/classes n_body_platform.SimulationMain 100 20 4
+```
+
+Without arguments, the defaults are 5000 bodies, 100 steps, and the available
+processor count. Workers are capped at the body count (one worker for an empty
+system). Initialization takes a deep copy; the snapshot getter also returns
+copies. Do not mutate input bodies while initialization is copying them.
+
+FSP, JPF, performance benchmarks, the executor version, and interactive GUI
+controls are deferred to later work.
