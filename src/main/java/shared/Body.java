@@ -111,11 +111,15 @@ public class Body {
 		}
     }   
     
-    public V2d computeAccelerationBy(Body b, List<Body> bodyList) throws InfiniteForceException {
+    public V2d computeAccelerationBy(List<Body> bodyList) {
         V2d acc = new V2d(0, 0);
         for (Body other : bodyList) {
             if (other != this) {
-                acc.sum(computeGForceBy(other));
+                try {
+                    acc.sum(computeGForceBy(other));
+                } catch (InfiniteForceException ex) {
+                    System.err.println("Ignoring infinite force for " + this + " by " + other);
+                }
             }
         }
         return acc.scalarMul(1.0 / mass);

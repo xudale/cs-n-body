@@ -2,7 +2,6 @@ package n_body_platform_thread;
 
 import java.util.List;
 import shared.Body;
-import shared.InfiniteForceException;
 import shared.V2d;
 
 class SimulationWorker extends Thread {
@@ -45,12 +44,8 @@ class SimulationWorker extends Thread {
     private void updateVelocities() {
         for (int i = from; i < to; i++) {
             Body body = bodyList.get(i);
-            try {
-                V2d acceleration = body.computeAccelerationBy(body, bodyList);
-                body.updateVelocity(acceleration, dt);
-            } catch (InfiniteForceException ex) {
-                System.err.println("Ignoring infinite force for " + body);
-            }
+            V2d acceleration = body.computeAccelerationBy(bodyList);
+            body.updateVelocity(acceleration, dt);
         }
     }
 }

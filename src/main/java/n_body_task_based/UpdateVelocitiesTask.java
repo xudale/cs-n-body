@@ -3,7 +3,6 @@ package n_body_task_based;
 import java.util.List;
 import java.util.concurrent.Callable;
 import shared.Body;
-import shared.InfiniteForceException;
 import shared.V2d;
 
 final class UpdateVelocitiesTask implements Callable<Void> {
@@ -20,15 +19,11 @@ final class UpdateVelocitiesTask implements Callable<Void> {
     }
 
     @Override
-    public Void call() throws InterruptedException {
+    public Void call() {
         for (int i = from; i < to; i++) {
             Body body = bodyList.get(i);
-            try {
-                V2d acceleration = body.computeAccelerationBy(body, bodyList);
-                body.updateVelocity(acceleration, dt);
-            } catch (InfiniteForceException ex) {
-                System.err.println("Ignoring infinite force for " + body);
-            }
+            V2d acceleration = body.computeAccelerationBy(bodyList);
+            body.updateVelocity(acceleration, dt);
         }
         return null;
     }

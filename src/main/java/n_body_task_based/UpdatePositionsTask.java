@@ -18,7 +18,7 @@ final class UpdatePositionsTask implements Callable<Void> {
     }
 
     @Override
-    public Void call() throws InterruptedException {
+    public Void call() {
         for (int i = from; i < to; i++) {
             bodyList.get(i).updatePos(dt);
         }
