@@ -1,43 +1,25 @@
 package n_body_platform;
 
-/** Reusable monitor barrier. A failed participant wakes and stops its peers. */
-final class SimulationBarrier {
+class SimulationBarrier {
     private final int numberOfParticipants;
-    private int arrived;
-    private long generation;
-    private Throwable failure;
+    private int numberOfArrivedWorkers;
+    private int roundIdOfWorkers;
 
     SimulationBarrier(int numberOfParticipants) {
         this.numberOfParticipants = numberOfParticipants;
     }
 
     synchronized void await() throws InterruptedException {
-        long currentGeneration = generation;
-        arrived++;
-        if (arrived == numberOfParticipants) {
-            arrived = 0;
-            generation++;
+        int currentRoundId = roundIdOfWorkers;
+        numberOfArrivedWorkers++;
+        if (numberOfArrivedWorkers == numberOfParticipants) {
+            numberOfArrivedWorkers = 0;
+            roundIdOfWorkers++;
             notifyAll();
-            return;
-        }
-        try {
-            while (currentGeneration == generation) {
+        } else {
+            while (currentRoundId == roundIdOfWorkers) {
                 wait();
             }
-        } catch (InterruptedException ex) {
-            abort(ex);
-            throw ex;
         }
-    }
-
-    synchronized void abort(Throwable cause) {
-        if (failure == null) {
-            failure = cause;
-        }
-        notifyAll();
-    }
-
-    synchronized Throwable getFailure() {
-        return failure;
     }
 }

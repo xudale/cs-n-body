@@ -2,14 +2,14 @@ package n_body_platform;
 
 public final class SimulationMain {
     public static void main(String[] args) throws InterruptedException {
-        int bodies = 5000;
+        int numberOfBodies = 5000;
         int steps = 100;
         int numberOfWorkers = Runtime.getRuntime().availableProcessors() + 1;
         NBodySimulation simulation = new NBodySimulation(numberOfWorkers);
-        simulation.initRandom(bodies);
+        simulation.initRandom(numberOfBodies);
 
         long startTime = System.currentTimeMillis();    	
-        log("Starting platform-thread simulation: " + bodies
+        log("Starting platform-thread simulation: " + numberOfBodies
                 + " bodies, " + steps + " steps, up to " + numberOfWorkers + " workers");
 
         simulation.execute(steps);
