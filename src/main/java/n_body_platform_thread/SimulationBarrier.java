@@ -1,4 +1,4 @@
-package n_body_platform;
+package n_body_platform_thread;
 
 class SimulationBarrier {
     private final int numberOfParticipants;

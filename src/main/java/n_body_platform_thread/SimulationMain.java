@@ -1,4 +1,4 @@
-package n_body_platform;
+package n_body_platform_thread;
 
 public final class SimulationMain {
     public static void main(String[] args) throws InterruptedException {

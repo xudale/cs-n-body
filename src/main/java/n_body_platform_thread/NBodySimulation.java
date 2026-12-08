@@ -1,4 +1,4 @@
-package n_body_platform;
+package n_body_platform_thread;
 
 import java.util.ArrayList;
 import java.util.List;

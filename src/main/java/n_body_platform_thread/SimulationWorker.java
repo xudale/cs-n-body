@@ -1,4 +1,4 @@
-package n_body_platform;
+package n_body_platform_thread;
 
 import java.util.List;
 import shared.Body;
