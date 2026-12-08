@@ -4,7 +4,6 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Random;
 import java.util.concurrent.Callable;
-import java.util.concurrent.ExecutionException;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
@@ -21,7 +20,6 @@ public final class NBodySimulation {
         this.numberOfWorkers = numberOfWorkers;
     }
 
-    // Initialization and execution are serialized on this simulation instance.
     public synchronized void initRandom(int numberOfBodies) {
         Random random = new Random(System.currentTimeMillis());
         for (int i = 0; i < numberOfBodies; i++) {
@@ -34,10 +32,10 @@ public final class NBodySimulation {
         }
     }
 
-    public synchronized void execute(int numberOfSteps)
-            throws InterruptedException, ExecutionException {
+    public synchronized void execute(int numberOfSteps) {
         List<Callable<Void>> velocityTaskList = new ArrayList<>();
         List<Callable<Void>> positionTaskList = new ArrayList<>();
+        // velocityTaskList and positionTaskList will be reused for each step, so we create them once and reuse them.
         for (int i = 0; i < numberOfWorkers; i++) {
             int from = i * bodyList.size() / numberOfWorkers;
             int to = (i + 1) * bodyList.size() / numberOfWorkers;
@@ -59,7 +57,7 @@ public final class NBodySimulation {
                 }
             } catch (Exception ex) {
                 executor.shutdownNow();
-                throw ex;
+                System.err.println("Simulation interrupted: " + ex.getMessage());
             }
         }
     }

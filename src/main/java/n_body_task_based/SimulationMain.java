@@ -1,9 +1,7 @@
 package n_body_task_based;
 
-import java.util.concurrent.ExecutionException;
-
 public final class SimulationMain {
-    public static void main(String[] args) throws InterruptedException, ExecutionException {
+    public static void main(String[] args) {
         int numberOfBodies = 5000;
         int numberOfSteps = 100;
         int numberOfWorkers = Runtime.getRuntime().availableProcessors() + 1;

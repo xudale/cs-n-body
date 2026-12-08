@@ -45,18 +45,12 @@ class SimulationWorker extends Thread {
     private void updateVelocities() {
         for (int i = from; i < to; i++) {
             Body body = bodyList.get(i);
-            V2d totalForce = new V2d(0, 0);
-            for (Body other : bodyList) {
-                if (!body.equals(other)) {
-                    try {
-                        totalForce.sum(body.computeGForceBy(other));
-                    } catch (InfiniteForceException ex) {
-                        System.err.println("Ignoring infinite force between " + body + " and " + other);
-                    }
-                }
+            try {
+                V2d acceleration = body.computeAccelerationBy(body, bodyList);
+                body.updateVelocity(acceleration, dt);
+            } catch (InfiniteForceException ex) {
+                System.err.println("Ignoring infinite force for " + body);
             }
-            V2d acceleration = new V2d(totalForce).scalarMul(1.0 / body.getMass());
-            body.updateVelocity(acceleration, dt);
         }
     }
 }

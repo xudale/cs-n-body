@@ -1,5 +1,7 @@
 package shared;
 
+import java.util.List;
+
 public class Body {
     
 	private static final double G_CONST_SCALED = 0.001;
@@ -107,5 +109,15 @@ public class Body {
 		} else {
 			throw new InfiniteForceException();
 		}
-    }    
+    }   
+    
+    public V2d computeAccelerationBy(Body b, List<Body> bodyList) throws InfiniteForceException {
+        V2d acc = new V2d(0, 0);
+        for (Body other : bodyList) {
+            if (other != this) {
+                acc.sum(computeGForceBy(other));
+            }
+        }
+        return acc.scalarMul(1.0 / mass);
+    }
 }
