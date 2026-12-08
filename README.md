@@ -133,3 +133,45 @@ java -cp target/classes n_body_task_based.SimulationMain 100 20 4
 Arguments are body count, step count, and worker count. Defaults are 5000 bodies,
 100 steps, and the available processor count. The number of tasks per phase and
 pool size are capped at the body count. FSP, JPF, and benchmarks remain deferred.
+
+
+## Task-based GUI implementation
+
+The `n_body_with_gui` package provides the interactive version, using the existing
+`shared` physics model. Compile with JDK 21 and launch from this project directory:
+
+```sh
+mvn compile
+java -cp target/classes n_body_with_gui.SimulationMain
+```
+
+Set the body count, total number of steps, and executor worker count before a run.
+The defaults are 500 bodies, 10000 steps, and the available processor count.
+
+- **Start** initializes a new random system and runs continuously. After a run is
+  stopped or completed, Start begins a new system. The previous frame remains
+  visible until the new initial state is ready.
+- **Suspend** pauses at a complete-step boundary. A step already being calculated
+  is finished and displayed first. **Resume** continues the same system.
+- **Step** advances exactly one full iteration and remains suspended. From Ready,
+  Stopped, or Completed, it creates a new system and executes its first step.
+- **Stop** ends the run at a complete-step boundary and retains its final display.
+- **Zoom** changes only the drawing scale. Minimizing suspends the run; any pending
+  step waits for the window to be restored before it is drawn. Use Resume afterward.
+
+`NBodySimulation` owns a fixed worker pool and reusable range tasks. All velocity
+updates finish before position tasks begin; all position tasks finish before the
+next step. `SimulationController` runs this loop on a separate single-thread
+executor and uses a short monitor for control requests. No calculation, executor
+wait, or synchronous drawing call holds that control monitor.
+
+`SimulationSnapshot` contains immutable scalar copies. The EDT never reads live
+bodies. The coordinator hands each snapshot to the EDT with `invokeAndWait`, and
+`SimulationPanel.paintImmediately` draws that step before the next may begin.
+The visible simulation is limited to at most 25 steps per second so each step can
+be observed, rather than dropping intermediate frames. Closing the window wakes
+any suspended coordinator; its current step finishes and both pools close in the
+background without blocking the EDT.
+
+The GUI implementation does not change the headless implementations. FSP, JPF,
+and performance benchmarks are deferred.
