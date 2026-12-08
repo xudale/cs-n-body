@@ -111,3 +111,25 @@ copies. Do not mutate input bodies while initialization is copying them.
 
 FSP, JPF, performance benchmarks, the executor version, and interactive GUI
 controls are deferred to later work.
+
+
+## Task-based implementation
+
+`n_body_task_based` uses a fixed `ExecutorService` and the existing `shared`
+model. Each task owns a body range and executes one phase of one simulation step.
+The caller uses `invokeAll` and `Future.get` to complete all velocity updates
+before submitting position updates, and completes all position updates before
+starting the next step. Tasks never wait for other tasks inside the pool.
+The pool is closed when the run finishes; task failures are propagated to the caller.
+The supplied gravitational calculation and `dt = 0.001` are preserved.
+
+From the project directory, with Java 21:
+
+```sh
+mvn compile
+java -cp target/classes n_body_task_based.SimulationMain 100 20 4
+```
+
+Arguments are body count, step count, and worker count. Defaults are 5000 bodies,
+100 steps, and the available processor count. The number of tasks per phase and
+pool size are capped at the body count. FSP, JPF, and benchmarks remain deferred.

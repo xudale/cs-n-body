@@ -1,9 +1,5 @@
 package n_body_seq;
 
-import shared.Body;
-
-import java.util.ArrayList;
-
 /**
  * 
  * N-Body simulation - simple sequential version
@@ -17,9 +13,9 @@ public class SimulationMain {
     	
     	NBodySimulation sim = new NBodySimulation();
     	
-    	sim.init(TestBodySets.bodySet_two_bodies());
+    	// sim.init(TestBodySets.bodySet_two_bodies());
     	// sim.init(TestBodySets.bodySet_three_bodies());    	
-    	// sim.initRandom(5000);
+    	sim.initRandom(5000);
     	
     	int nSteps = 100;
     	long startTime = System.currentTimeMillis();    	

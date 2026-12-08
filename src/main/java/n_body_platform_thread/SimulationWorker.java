@@ -42,7 +42,7 @@ class SimulationWorker extends Thread {
         }
     }
 
-    private void updateVelocities() throws InterruptedException {
+    private void updateVelocities() {
         for (int i = from; i < to; i++) {
             Body body = bodyList.get(i);
             V2d totalForce = new V2d(0, 0);
