@@ -169,9 +169,9 @@ wait, or synchronous drawing call holds that control monitor.
 bodies. The coordinator hands each snapshot to the EDT with `invokeAndWait`, and
 `SimulationPanel.paintImmediately` draws that step before the next may begin.
 The visible simulation is limited to at most 25 steps per second so each step can
-be observed, rather than dropping intermediate frames. Closing the window wakes
-any suspended coordinator; its current step finishes and both pools close in the
-background without blocking the EDT.
+be observed, rather than dropping intermediate frames. Closing the window uses the professor's `WindowAdapter` listener with
+`System.exit(-1)` to terminate the entire application immediately. The controller does not need a separate close method.
+Stopping a run with the Stop button still closes that run's calculation pool.
 
 The GUI implementation does not change the headless implementations. FSP, JPF,
 and performance benchmarks are deferred.

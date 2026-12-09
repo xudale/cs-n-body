@@ -32,7 +32,17 @@ final class SimulationView extends JFrame implements SimulationController.Listen
 
     SimulationView() {
         super("N-Body Simulation — Task-based");
-        setDefaultCloseOperation(DO_NOTHING_ON_CLOSE);
+        addWindowListener(new WindowAdapter() {
+            @Override
+            public void windowClosing(WindowEvent ev) {
+                System.exit(-1);
+            }
+
+            @Override
+            public void windowClosed(WindowEvent ev) {
+                System.exit(-1);
+            }
+        });
         setLayout(new BorderLayout(0, 8));
 
         JPanel configurationPanel = new JPanel(new FlowLayout(FlowLayout.LEFT, 10, 4));
@@ -70,23 +80,15 @@ final class SimulationView extends JFrame implements SimulationController.Listen
         stepButton.addActionListener(event -> requestRun(true));
         suspendButton.addActionListener(event -> {
             controller.suspend();
-            updateControls();
+            updateComponents();
         });
         stopButton.addActionListener(event -> {
             controller.stop();
-            updateControls();
+            updateComponents();
         });
-        addWindowListener(new WindowAdapter() {
-            @Override
-            public void windowClosing(WindowEvent event) {
-                controller.close();
-                dispose();
-            }
-        });
-        updateControls();
-        pack();
+        updateComponents();
+        setSize(720, 760);
         setResizable(false);
-        setLocationRelativeTo(null);
     }
 
     private void requestRun(boolean singleStep) {
@@ -102,7 +104,7 @@ final class SimulationView extends JFrame implements SimulationController.Listen
             } else {
                 controller.start(settings);
             }
-            updateControls();
+            updateComponents();
         } catch (java.text.ParseException | IllegalArgumentException ex) {
             JOptionPane.showMessageDialog(this, "Enter positive whole numbers for the settings.",
                     "Invalid settings", JOptionPane.ERROR_MESSAGE);
@@ -122,10 +124,10 @@ final class SimulationView extends JFrame implements SimulationController.Listen
 
     @Override
     public void stateChanged() {
-        SwingUtilities.invokeLater(() -> updateControls());
+        SwingUtilities.invokeLater(() -> updateComponents());
     }
 
-    private void updateControls() {
+    private void updateComponents() {
         SimulationController.State state = controller.getState();
         boolean idle = state == SimulationController.State.READY
                 || state == SimulationController.State.STOPPED
@@ -150,7 +152,6 @@ final class SimulationView extends JFrame implements SimulationController.Listen
             case STOPPING -> "Stopping…";
             case STOPPED -> "Stopped";
             case COMPLETED -> "Completed";
-            case CLOSED -> "Closed";
         });
     }
 

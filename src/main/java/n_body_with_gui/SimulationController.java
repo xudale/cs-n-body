@@ -4,13 +4,13 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
 /** A short-lived control monitor; calculations and rendering happen outside its lock. */
-final class SimulationController implements AutoCloseable {
+final class SimulationController {
     enum State {
         READY, RUNNING, SUSPENDING, PAUSED, STEPPING, STOPPING,
-        STOPPED, COMPLETED, CLOSED
+        STOPPED, COMPLETED
     }
 
-    record Settings(int bodies, int steps, int workers) { }
+    record Settings(int numberOfBodies, int numberOfSteps, int numberOfWorkers) { }
 
     interface Listener {
         // Synchronous acknowledgment: return only after presenting this snapshot.
@@ -84,17 +84,13 @@ final class SimulationController implements AutoCloseable {
 
     private void runSimulation(Settings settings) {
         boolean completed = false;
-        try (NBodySimulation simulation = new NBodySimulation(settings.bodies(), settings.workers())) {
-            if (getState() != State.CLOSED) {
-                listener.display(simulation.snapshot());
-            }
-            for (int i = 0; i < settings.steps() && awaitPermission(); i++) {
+        try (NBodySimulation simulation = new NBodySimulation(settings.numberOfBodies(), settings.numberOfWorkers())) {
+            listener.display(simulation.snapshot());
+            for (int i = 0; i < settings.numberOfSteps() && awaitPermission(); i++) {
                 simulation.step();
                 // A step snapshot is always presented before another step can begin.
-                if (getState() != State.CLOSED) {
-                    listener.display(simulation.snapshot());
-                }
-                completed = i + 1 == settings.steps();
+                listener.display(simulation.snapshot());
+                completed = i + 1 == settings.numberOfSteps();
                 synchronized (control) {
                     if (!completed && (state == State.SUSPENDING || state == State.STEPPING)) {
                         state = State.PAUSED;
@@ -111,10 +107,8 @@ final class SimulationController implements AutoCloseable {
         } finally {
             // Pool cleanup is complete before another run may be started.
             synchronized (control) {
-                if (state != State.CLOSED) {
-                    state = completed && state != State.STOPPING
-                            ? State.COMPLETED : State.STOPPED;
-                }
+                state = completed && state != State.STOPPING
+                        ? State.COMPLETED : State.STOPPED;
             }
             listener.stateChanged();
         }
@@ -143,13 +137,4 @@ final class SimulationController implements AutoCloseable {
         }
     }
 
-    @Override
-    public void close() {
-        synchronized (control) {
-            state = State.CLOSED;
-            control.notifyAll();
-            coordinator.shutdown();
-        }
-        // Do not join or wait here: close is called by the EDT.
-    }
 }

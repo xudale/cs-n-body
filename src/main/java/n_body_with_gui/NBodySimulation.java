@@ -70,12 +70,12 @@ final class NBodySimulation implements AutoCloseable {
     }
 
     SimulationSnapshot snapshot() {
-        List<SimulationSnapshot.BodySnapshot> bodies = new ArrayList<>(bodyList.size());
+        List<SimulationSnapshot.BodySnapshot> snapBodyList = new ArrayList<>(bodyList.size());
         for (Body body : bodyList) {
-            bodies.add(new SimulationSnapshot.BodySnapshot(
+            snapBodyList.add(new SimulationSnapshot.BodySnapshot(
                     body.getPos().getX(), body.getPos().getY(), body.getRadius()));
         }
-        return new SimulationSnapshot(bodies, step, virtualTime);
+        return new SimulationSnapshot(snapBodyList, step, virtualTime);
     }
 
     @Override
