@@ -19,7 +19,6 @@ final class SimulationController {
     }
 
     private static final long FRAME_DELAY_MS = 40;
-    private final Object control = new Object();
     private final Listener listener;
     private final ExecutorService coordinator = Executors.newSingleThreadExecutor();
     private State state = State.READY;
@@ -29,7 +28,7 @@ final class SimulationController {
     }
 
     State getState() {
-        synchronized (control) {
+        synchronized (this) {
             return state;
         }
     }
@@ -43,10 +42,10 @@ final class SimulationController {
     }
 
     private void requestRun(Settings settings, boolean singleStep) {
-        synchronized (control) {
+        synchronized (this) {
             if (state == State.PAUSED) {
                 state = singleStep ? State.STEPPING : State.RUNNING;
-                control.notifyAll();
+                this.notifyAll();
             } else if (state == State.READY || state == State.STOPPED
                     || state == State.COMPLETED) {
                 state = singleStep ? State.STEPPING : State.RUNNING;
@@ -60,24 +59,24 @@ final class SimulationController {
     }
 
     void suspend() {
-        synchronized (control) {
+        synchronized (this) {
             if (state != State.RUNNING) {
                 return;
             }
             state = State.SUSPENDING;
-            control.notifyAll();
+            this.notifyAll();
         }
         listener.stateChanged();
     }
 
     void stop() {
-        synchronized (control) {
+        synchronized (this) {
             if (state != State.RUNNING && state != State.SUSPENDING
                     && state != State.PAUSED && state != State.STEPPING) {
                 return;
             }
             state = State.STOPPING;
-            control.notifyAll();
+            this.notifyAll();
         }
         listener.stateChanged();
     }
@@ -91,7 +90,7 @@ final class SimulationController {
                 // A step snapshot is always presented before another step can begin.
                 listener.display(simulation.snapshot());
                 completed = i + 1 == settings.numberOfSteps();
-                synchronized (control) {
+                synchronized (this) {
                     if (!completed && (state == State.SUSPENDING || state == State.STEPPING)) {
                         state = State.PAUSED;
                     }
@@ -106,7 +105,7 @@ final class SimulationController {
             throw new IllegalStateException(ex);
         } finally {
             // Pool cleanup is complete before another run may be started.
-            synchronized (control) {
+            synchronized (this) {
                 state = completed && state != State.STOPPING
                         ? State.COMPLETED : State.STOPPED;
             }
@@ -115,24 +114,24 @@ final class SimulationController {
     }
 
     private boolean awaitPermission() throws InterruptedException {
-        synchronized (control) {
+        synchronized (this) {
             if (state == State.SUSPENDING) {
                 state = State.PAUSED;
             }
         }
         listener.stateChanged();
-        synchronized (control) {
+        synchronized (this) {
             while (state == State.PAUSED) {
-                control.wait();
+                this.wait();
             }
             return state == State.RUNNING || state == State.STEPPING;
         }
     }
 
     private void paceFrames() throws InterruptedException {
-        synchronized (control) {
+        synchronized (this) {
             if (state == State.RUNNING) {
-                control.wait(FRAME_DELAY_MS);
+                this.wait(FRAME_DELAY_MS);
             }
         }
     }

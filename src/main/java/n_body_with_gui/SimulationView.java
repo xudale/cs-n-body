@@ -27,7 +27,7 @@ final class SimulationView extends JFrame implements SimulationController.Listen
     private final JButton stepButton = new JButton("Step");
     private final JButton stopButton = new JButton("Stop");
     private final JLabel statusLabel = new JLabel("Ready");
-    private final JLabel progressLabel = new JLabel("Step: 0 | Virtual time: 0.000");
+    private final JLabel progressLabel = new JLabel("Step: 0");
     private final SimulationController controller = new SimulationController(this);
 
     SimulationView() {
@@ -70,11 +70,11 @@ final class SimulationView extends JFrame implements SimulationController.Listen
         add(topPanel, BorderLayout.NORTH);
         add(canvas, BorderLayout.CENTER);
 
-        JPanel footer = new JPanel(new BorderLayout(12, 0));
-        footer.setBorder(BorderFactory.createEmptyBorder(0, 12, 10, 12));
-        footer.add(statusLabel, BorderLayout.WEST);
-        footer.add(progressLabel, BorderLayout.EAST);
-        add(footer, BorderLayout.SOUTH);
+        JPanel footerPanel = new JPanel(new BorderLayout(12, 0));
+        footerPanel.setBorder(BorderFactory.createEmptyBorder(0, 12, 10, 12));
+        footerPanel.add(statusLabel, BorderLayout.WEST);
+        footerPanel.add(progressLabel, BorderLayout.EAST);
+        add(footerPanel, BorderLayout.SOUTH);
 
         startButton.addActionListener(event -> requestRun(false));
         stepButton.addActionListener(event -> requestRun(true));
@@ -106,8 +106,7 @@ final class SimulationView extends JFrame implements SimulationController.Listen
             }
             updateComponents();
         } catch (java.text.ParseException | IllegalArgumentException ex) {
-            JOptionPane.showMessageDialog(this, "Enter positive whole numbers for the settings.",
-                    "Invalid settings", JOptionPane.ERROR_MESSAGE);
+            System.err.println("Invalid input: " + ex);
         }
     }
 
@@ -115,8 +114,7 @@ final class SimulationView extends JFrame implements SimulationController.Listen
     public void display(SimulationSnapshot snapshot) throws Exception {
         SwingUtilities.invokeAndWait(() -> {
             canvas.setSnapshot(snapshot);
-            progressLabel.setText(String.format("Step: %,d | Virtual time: %.3f",
-                    snapshot.step(), snapshot.virtualTime()));
+            progressLabel.setText(String.format("Step: %,d", snapshot.step()));
             // Draw this step before the coordinator starts the next one.
             canvas.paintImmediately(0, 0, canvas.getWidth(), canvas.getHeight());
         });
