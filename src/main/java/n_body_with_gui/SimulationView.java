@@ -8,7 +8,6 @@ import javax.swing.BorderFactory;
 import javax.swing.JButton;
 import javax.swing.JFrame;
 import javax.swing.JLabel;
-import javax.swing.JOptionPane;
 import javax.swing.JPanel;
 import javax.swing.JSlider;
 import javax.swing.JSpinner;
@@ -105,7 +104,7 @@ final class SimulationView extends JFrame implements SimulationController.Listen
                 controller.start(settings);
             }
             updateComponents();
-        } catch (java.text.ParseException | IllegalArgumentException ex) {
+        } catch (Exception ex) {
             System.err.println("Invalid input: " + ex);
         }
     }
@@ -115,7 +114,6 @@ final class SimulationView extends JFrame implements SimulationController.Listen
         SwingUtilities.invokeAndWait(() -> {
             canvas.setSnapshot(snapshot);
             progressLabel.setText(String.format("Step: %,d", snapshot.step()));
-            // Draw this step before the coordinator starts the next one.
             canvas.paintImmediately(0, 0, canvas.getWidth(), canvas.getHeight());
         });
     }
@@ -152,5 +150,4 @@ final class SimulationView extends JFrame implements SimulationController.Listen
             case COMPLETED -> "Completed";
         });
     }
-
 }
