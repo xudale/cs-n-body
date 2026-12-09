@@ -7,22 +7,15 @@ import java.util.concurrent.Executors;
 final class SimulationController implements AutoCloseable {
     enum State {
         READY, RUNNING, SUSPENDING, PAUSED, STEPPING, STOPPING,
-        STOPPED, COMPLETED, FAILED, CLOSED
+        STOPPED, COMPLETED, CLOSED
     }
 
-    record Settings(int bodies, int steps, int workers) {
-        Settings {
-            if (bodies <= 0 || steps <= 0 || workers <= 0) {
-                throw new IllegalArgumentException("Bodies, steps and workers must be positive");
-            }
-        }
-    }
+    record Settings(int bodies, int steps, int workers) { }
 
     interface Listener {
         // Synchronous acknowledgment: return only after presenting this snapshot.
         void display(SimulationSnapshot snapshot) throws Exception;
         void stateChanged();
-        void failed(Throwable failure);
     }
 
     private static final long FRAME_DELAY_MS = 40;
@@ -55,7 +48,7 @@ final class SimulationController implements AutoCloseable {
                 state = singleStep ? State.STEPPING : State.RUNNING;
                 control.notifyAll();
             } else if (state == State.READY || state == State.STOPPED
-                    || state == State.COMPLETED || state == State.FAILED) {
+                    || state == State.COMPLETED) {
                 state = singleStep ? State.STEPPING : State.RUNNING;
                 // Submitting is nonblocking; initialization occurs on the coordinator.
                 coordinator.submit(() -> runSimulation(settings));
@@ -90,7 +83,6 @@ final class SimulationController implements AutoCloseable {
     }
 
     private void runSimulation(Settings settings) {
-        Throwable failure = null;
         boolean completed = false;
         try (NBodySimulation simulation = new NBodySimulation(settings.bodies(), settings.workers())) {
             if (getState() != State.CLOSED) {
@@ -114,23 +106,17 @@ final class SimulationController implements AutoCloseable {
                 }
             }
         } catch (Exception ex) {
-            failure = ex;
-            if (ex instanceof InterruptedException) {
-                Thread.currentThread().interrupt();
-            }
+            // Checked exceptions are required by the Java APIs; recovery is out of scope.
+            throw new IllegalStateException(ex);
         } finally {
             // Pool cleanup is complete before another run may be started.
             synchronized (control) {
                 if (state != State.CLOSED) {
-                    state = failure != null ? State.FAILED
-                            : state == State.STOPPING ? State.STOPPED
-                            : completed ? State.COMPLETED : State.STOPPED;
+                    state = completed && state != State.STOPPING
+                            ? State.COMPLETED : State.STOPPED;
                 }
             }
             listener.stateChanged();
-        }
-        if (failure != null && getState() != State.CLOSED) {
-            listener.failed(failure);
         }
     }
 

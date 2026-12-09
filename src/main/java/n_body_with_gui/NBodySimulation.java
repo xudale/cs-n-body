@@ -23,11 +23,7 @@ final class NBodySimulation implements AutoCloseable {
     private double virtualTime;
 
     NBodySimulation(int numberOfBodies, int numberOfWorkers) {
-        this(numberOfBodies, numberOfWorkers, System.currentTimeMillis());
-    }
-
-    NBodySimulation(int numberOfBodies, int numberOfWorkers, long seed) {
-        Random random = new Random(seed);
+        Random random = new Random(System.currentTimeMillis());
         for (int i = 0; i < numberOfBodies; i++) {
             double x = -1.0 + 2.0 * random.nextDouble();
             double y = -1.0 + 2.0 * random.nextDouble();
@@ -42,7 +38,6 @@ final class NBodySimulation implements AutoCloseable {
             int to = (i + 1) * numberOfBodies / actualNumberOfworkers;
             velocityTasks.add(() -> {
                 for (int j = from; j < to; j++) {
-                    checkInterrupted();
                     Body body = bodyList.get(j);
                     V2d acceleration = body.computeAccelerationBy(bodyList);
                     body.updateVelocity(acceleration, DT);
@@ -51,7 +46,6 @@ final class NBodySimulation implements AutoCloseable {
             });
             positionTasks.add(() -> {
                 for (int j = from; j < to; j++) {
-                    checkInterrupted();
                     bodyList.get(j).updatePos(DT);
                 }
                 return null;
@@ -61,15 +55,10 @@ final class NBodySimulation implements AutoCloseable {
     }
 
     void step() throws InterruptedException, ExecutionException {
-        try {
-            executePhase(velocityTasks);
-            executePhase(positionTasks);
-            step++;
-            virtualTime += DT;
-        } catch (InterruptedException | ExecutionException | RuntimeException ex) {
-            executor.shutdownNow();
-            throw ex;
-        }
+        executePhase(velocityTasks);
+        executePhase(positionTasks);
+        step++;
+        virtualTime += DT;
     }
 
     private void executePhase(List<Callable<Void>> tasks)
@@ -87,12 +76,6 @@ final class NBodySimulation implements AutoCloseable {
                     body.getPos().getX(), body.getPos().getY(), body.getRadius()));
         }
         return new SimulationSnapshot(bodies, step, virtualTime);
-    }
-
-    private static void checkInterrupted() throws InterruptedException {
-        if (Thread.currentThread().isInterrupted()) {
-            throw new InterruptedException("Simulation task interrupted");
-        }
     }
 
     @Override

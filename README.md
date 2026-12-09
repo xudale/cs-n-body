@@ -156,8 +156,8 @@ The defaults are 500 bodies, 10000 steps, and the available processor count.
 - **Step** advances exactly one full iteration and remains suspended. From Ready,
   Stopped, or Completed, it creates a new system and executes its first step.
 - **Stop** ends the run at a complete-step boundary and retains its final display.
-- **Zoom** changes only the drawing scale. Minimizing suspends the run; any pending
-  step waits for the window to be restored before it is drawn. Use Resume afterward.
+- **Zoom** changes only the drawing scale. Use Suspend before minimizing if you
+  want to keep viewing each step after restoring the window.
 
 `NBodySimulation` owns a fixed worker pool and reusable range tasks. All velocity
 updates finish before position tasks begin; all position tasks finish before the
@@ -175,3 +175,15 @@ background without blocking the EDT.
 
 The GUI implementation does not change the headless implementations. FSP, JPF,
 and performance benchmarks are deferred.
+
+
+### Simplified GUI assumptions
+
+The GUI assumes valid simulation settings, successful tasks, and no thread
+interruption. It does not implement interruption recovery, failure states or
+failure dialogs. A minimal exception wrapper remains where Java requires checked
+exceptions to be handled. The spinners still commit and validate edited text.
+Automatic minimize/restore coordination has been removed. While the window is
+visible, each complete step is drawn synchronously using an immutable snapshot.
+The two calculation phases, step-boundary controls, and normal executor cleanup
+are retained.

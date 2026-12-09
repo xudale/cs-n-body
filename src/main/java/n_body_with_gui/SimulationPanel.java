@@ -41,7 +41,7 @@ final class SimulationPanel extends JPanel {
             g.drawLine(centerX, 0, centerX, getHeight());
             if (snapshot == null) {
                 g.setColor(new Color(205, 216, 232));
-                g.drawString("Choose Start to run or Step to advance one iteration.", 24, 32);
+                g.drawString("Click Start to run or Step to advance one iteration.", 24, 32);
                 return;
             }
             g.setColor(new Color(110, 205, 245));

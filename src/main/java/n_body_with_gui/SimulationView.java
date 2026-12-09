@@ -2,7 +2,6 @@ package n_body_with_gui;
 
 import java.awt.BorderLayout;
 import java.awt.FlowLayout;
-import java.awt.Toolkit;
 import java.awt.event.WindowAdapter;
 import java.awt.event.WindowEvent;
 import javax.swing.BorderFactory;
@@ -30,9 +29,6 @@ final class SimulationView extends JFrame implements SimulationController.Listen
     private final JLabel statusLabel = new JLabel("Ready");
     private final JLabel progressLabel = new JLabel("Step: 0 | Virtual time: 0.000");
     private final SimulationController controller = new SimulationController(this);
-    private final Object presentation = new Object();
-    private boolean minimized;
-    private boolean closed;
 
     SimulationView() {
         super("N-Body Simulation — Task-based");
@@ -83,33 +79,13 @@ final class SimulationView extends JFrame implements SimulationController.Listen
         addWindowListener(new WindowAdapter() {
             @Override
             public void windowClosing(WindowEvent event) {
-                synchronized (presentation) {
-                    closed = true;
-                    presentation.notifyAll();
-                }
                 controller.close();
                 dispose();
-            }
-
-            @Override
-            public void windowIconified(WindowEvent event) {
-                synchronized (presentation) {
-                    minimized = true;
-                }
-                controller.suspend();
-            }
-
-            @Override
-            public void windowDeiconified(WindowEvent event) {
-                synchronized (presentation) {
-                    minimized = false;
-                    presentation.notifyAll();
-                }
             }
         });
         updateControls();
         pack();
-        setMinimumSize(getSize());
+        setResizable(false);
         setLocationRelativeTo(null);
     }
 
@@ -135,55 +111,25 @@ final class SimulationView extends JFrame implements SimulationController.Listen
 
     @Override
     public void display(SimulationSnapshot snapshot) throws Exception {
-        // A minimized window cannot paint: keep the current frame pending until restored.
-        boolean[] presented = { false };
-        while (!presented[0]) {
-            synchronized (presentation) {
-                while (minimized && !closed) {
-                    presentation.wait();
-                }
-                if (closed) {
-                    return;
-                }
-            }
-            // Never hold the presentation or control monitor across invokeAndWait.
-            SwingUtilities.invokeAndWait(() -> {
-                if (!isDisplayable()) {
-                    presented[0] = true;
-                    return;
-                }
-                if ((getExtendedState() & ICONIFIED) != 0) {
-                    synchronized (presentation) {
-                        minimized = true;
-                    }
-                    return;
-                }
-                canvas.setSnapshot(snapshot);
-                progressLabel.setText(String.format("Step: %,d | Virtual time: %.3f",
-                        snapshot.step(), snapshot.virtualTime()));
-                // repaint() alone may coalesce stepSpinner; draw before acknowledging this frame.
-                canvas.paintImmediately(0, 0, canvas.getWidth(), canvas.getHeight());
-                Toolkit.getDefaultToolkit().sync();
-                presented[0] = true;
-            });
-        }
+        SwingUtilities.invokeAndWait(() -> {
+            canvas.setSnapshot(snapshot);
+            progressLabel.setText(String.format("Step: %,d | Virtual time: %.3f",
+                    snapshot.step(), snapshot.virtualTime()));
+            // Draw this step before the coordinator starts the next one.
+            canvas.paintImmediately(0, 0, canvas.getWidth(), canvas.getHeight());
+        });
     }
 
     @Override
     public void stateChanged() {
-        SwingUtilities.invokeLater(() -> {
-            if (isDisplayable()) {
-                updateControls();
-            }
-        });
+        SwingUtilities.invokeLater(() -> updateControls());
     }
 
     private void updateControls() {
         SimulationController.State state = controller.getState();
         boolean idle = state == SimulationController.State.READY
                 || state == SimulationController.State.STOPPED
-                || state == SimulationController.State.COMPLETED
-                || state == SimulationController.State.FAILED;
+                || state == SimulationController.State.COMPLETED;
         boolean paused = state == SimulationController.State.PAUSED;
         bodySpinner.setEnabled(idle);
         stepSpinner.setEnabled(idle);
@@ -204,18 +150,8 @@ final class SimulationView extends JFrame implements SimulationController.Listen
             case STOPPING -> "Stopping…";
             case STOPPED -> "Stopped";
             case COMPLETED -> "Completed";
-            case FAILED -> "Failed";
             case CLOSED -> "Closed";
         });
     }
 
-    @Override
-    public void failed(Throwable failure) {
-        SwingUtilities.invokeLater(() -> {
-            if (isDisplayable()) {
-                JOptionPane.showMessageDialog(this, failure.toString(),
-                        "Simulation failed", JOptionPane.ERROR_MESSAGE);
-            }
-        });
-    }
 }
