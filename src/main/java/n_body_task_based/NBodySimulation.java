@@ -1,13 +1,14 @@
 package n_body_task_based;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Random;
 import java.util.concurrent.Callable;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
-import java.util.concurrent.Future;
 import shared.Body;
+import shared.ExecuteMultipleTaskListAndWait;
 import shared.P2d;
 import shared.V2d;
 
@@ -44,20 +45,8 @@ public final class NBodySimulation {
         }
 
         try (ExecutorService executor = Executors.newFixedThreadPool(numberOfWorkers)) {
-            try {
-                for (int i = 0; i < numberOfSteps; i++) {
-                    List<Future<Void>> velocityResults = executor.invokeAll(velocityTaskList);
-                    for (Future<Void> result : velocityResults) {
-                        result.get();
-                    }
-                    List<Future<Void>> positionResults = executor.invokeAll(positionTaskList);
-                    for (Future<Void> result : positionResults) {
-                        result.get();
-                    }
-                }
-            } catch (Exception ex) {
-                executor.shutdownNow();
-                System.err.println("Simulation interrupted: " + ex.getMessage());
+            for (int i = 0; i < numberOfSteps; i++) {
+                ExecuteMultipleTaskListAndWait.execute(executor, Arrays.asList(velocityTaskList, positionTaskList));
             }
         }
     }

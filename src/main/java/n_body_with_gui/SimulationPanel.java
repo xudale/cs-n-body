@@ -39,7 +39,7 @@ final class SimulationPanel extends JPanel {
                 return;
             } else {
                 g.setColor(new Color(10, 205, 245));
-                for (SimulationSnapshot.BodySnapshot body : snapshot.bodies()) {
+                for (SimulationSnapshot.BodySnapshot body : snapshot.bodyList()) {
                     double x = centerX + body.x() * scale;
                     double y = centerY - body.y() * scale;
                     double radius = body.radius() * scale;

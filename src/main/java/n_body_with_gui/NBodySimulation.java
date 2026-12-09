@@ -7,8 +7,8 @@ import java.util.concurrent.Callable;
 import java.util.concurrent.ExecutionException;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
-import java.util.concurrent.Future;
 import shared.Body;
+import shared.ExecuteMultipleTaskListAndWait;
 import shared.P2d;
 import shared.V2d;
 
@@ -20,7 +20,6 @@ final class NBodySimulation implements AutoCloseable {
     private final List<Callable<Void>> positionTasks = new ArrayList<>();
     private final ExecutorService executor;
     private int step;
-    private double virtualTime;
 
     NBodySimulation(int numberOfBodies, int numberOfWorkers) {
         Random random = new Random(System.currentTimeMillis());
@@ -55,18 +54,8 @@ final class NBodySimulation implements AutoCloseable {
     }
 
     void step() throws InterruptedException, ExecutionException {
-        executePhase(velocityTasks);
-        executePhase(positionTasks);
+        ExecuteMultipleTaskListAndWait.execute(executor, List.of(velocityTasks, positionTasks));
         step++;
-        virtualTime += DT;
-    }
-
-    private void executePhase(List<Callable<Void>> tasks)
-            throws InterruptedException, ExecutionException {
-        List<Future<Void>> results = executor.invokeAll(tasks);
-        for (Future<Void> result : results) {
-            result.get();
-        }
     }
 
     SimulationSnapshot snapshot() {
@@ -75,9 +64,10 @@ final class NBodySimulation implements AutoCloseable {
             snapBodyList.add(new SimulationSnapshot.BodySnapshot(
                     body.getPos().getX(), body.getPos().getY(), body.getRadius()));
         }
-        return new SimulationSnapshot(snapBodyList, step, virtualTime);
+        return new SimulationSnapshot(snapBodyList, step);
     }
 
+    // called by the coordinator when the simulation is complete or stopped
     @Override
     public void close() {
         executor.close();
