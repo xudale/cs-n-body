@@ -4,20 +4,6 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
 final class SimulationController {
-    enum State {
-        READY, RUNNING, SUSPENDING, PAUSED, STEPPING, STOPPING,
-        STOPPED, COMPLETED
-    }
-
-    record Settings(int numberOfBodies, int numberOfSteps, int numberOfWorkers) { }
-
-    interface Listener {
-        // Synchronous acknowledgment: return only after presenting this snapshot.
-        void display(SimulationSnapshot snapshot) throws Exception;
-        // Queues a UI update without waiting for the EDT.
-        void stateChanged();
-    }
-
     private static final long FRAME_DELAY_MS = 1000 / 60; // 60 fps
     private final Listener listener;
     private final ExecutorService coordinator = Executors.newSingleThreadExecutor();

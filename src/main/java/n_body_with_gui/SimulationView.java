@@ -15,7 +15,7 @@ import javax.swing.SpinnerNumberModel;
 import javax.swing.SwingUtilities;
 
 /** Swing components and drawing state are accessed only on the EDT. */
-final class SimulationView extends JFrame implements SimulationController.Listener {
+final class SimulationView extends JFrame implements Listener {
     private final SimulationPanel canvas = new SimulationPanel();
     private final JSpinner bodySpinner = new JSpinner(new SpinnerNumberModel(500, 1, 10000, 100));
     private final JSpinner stepSpinner = new JSpinner(new SpinnerNumberModel(10000, 1, 100000, 100));
@@ -95,7 +95,7 @@ final class SimulationView extends JFrame implements SimulationController.Listen
             bodySpinner.commitEdit();
             stepSpinner.commitEdit();
             workerSpinner.commitEdit();
-            var settings = new SimulationController.Settings(
+            var settings = new Settings(
                     (Integer) bodySpinner.getValue(), (Integer) stepSpinner.getValue(),
                     (Integer) workerSpinner.getValue());
             if (singleStep) {
@@ -118,27 +118,28 @@ final class SimulationView extends JFrame implements SimulationController.Listen
         });
     }
 
+    // called by coordinator when the simulation state changes; queues a UI update on the EDT
     @Override
     public void stateChanged() {
         SwingUtilities.invokeLater(() -> updateComponents());
     }
 
     private void updateComponents() {
-        SimulationController.State state = controller.getState();
-        boolean idle = state == SimulationController.State.READY
-                || state == SimulationController.State.STOPPED
-                || state == SimulationController.State.COMPLETED;
-        boolean paused = state == SimulationController.State.PAUSED;
+        State state = controller.getState();
+        boolean idle = state == State.READY
+                || state == State.STOPPED
+                || state == State.COMPLETED;
+        boolean paused = state == State.PAUSED;
         bodySpinner.setEnabled(idle);
         stepSpinner.setEnabled(idle);
         workerSpinner.setEnabled(idle);
         startButton.setText(paused ? "Resume" : "Start");
         startButton.setEnabled(idle || paused);
         stepButton.setEnabled(idle || paused);
-        suspendButton.setEnabled(state == SimulationController.State.RUNNING);
-        stopButton.setEnabled(state == SimulationController.State.RUNNING
-                || state == SimulationController.State.SUSPENDING
-                || state == SimulationController.State.STEPPING || paused);
+        suspendButton.setEnabled(state == State.RUNNING);
+        stopButton.setEnabled(state == State.RUNNING
+                || state == State.SUSPENDING
+                || state == State.STEPPING || paused);
         statusLabel.setText(switch (state) {
             case READY -> "Ready";
             case RUNNING -> "Running";
