@@ -35,7 +35,9 @@ Update assigned velocities -> barrier -> update assigned positions -> barrier
 
 The task-based version creates one velocity task and one position task for each range. The task objects are reused across simulation steps. A fixed `ExecutorService` executes them; task objects describe work and do not each require a permanently assigned thread.
 
-`ExecuteMultipleTaskListAndWait.execute()` processes the velocity task list and then the position task list. For each list, `invokeAll()` waits for the tasks to finish, and `Future.get()` retrieves their outcomes. Consequently, the next phase cannot begin until the current phase has completed. Tasks never wait at a barrier inside the pool, avoiding a dependency on queued tasks obtaining worker threads. The executor is closed when the headless run ends.
+`ExecuteMultipleTaskListAndWait.execute()` processes the velocity task list and then the position task list. For each list, `invokeAll()` waits for the tasks to finish, and `Future.get()` retrieves their outcomes. 
+
+![Task-based simulation diagram](taskBased.png)
 
 ### GUI version
 
