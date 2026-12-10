@@ -8,25 +8,16 @@ For the GUI, the positions read by the EDT must remain stable while drawing. An 
 
 ## Adopted design and architecture
 
-The implementation separates the shared physical model from the mechanisms used to execute the simulation. All three versions use the same `shared.Body`, `P2d`, and `V2d` classes, preserving the professor's supplied numerical calculation and a time increment of `dt = 0.001`. `Body.computeAccelerationBy()` combines the contributions from the other bodies, while velocity and position updates are performed in separate phases. The design assumes positive configuration values, initialization before execution, and normal execution without worker failures or interruptions.
+The implementation is based on `sisco.ass2.n_body_seq`, `sisco.monitors.ex_barrier` and `sisco.executors.matmul`. 
 
 ### Structure
 
 | Package | Main components | Responsibility |
 | --- | --- | --- |
-| `shared` | `Body`, `P2d`, `V2d`, `ExecuteMultipleTaskListAndWait` | Physical state, numerical operations, and a reusable helper for executing consecutive task phases. |
-| `n_body_platform_thread` | `SimulationMain`, `NBodySimulation`, `SimulationWorker`, `SimulationBarrier` | Headless simulation using long-lived platform threads and a custom barrier monitor. |
+| `shared` | `Body`, `P2d`, `V2d`, `ExecuteMultipleTaskListAndWait` | The Body class and a helper for executing tasks synchronously. |
+| `n_body_platform_thread` | `SimulationMain`, `NBodySimulation`, `SimulationWorker`, `SimulationBarrier` | Headless simulation using platform threads and a custom barrier monitor. |
 | `n_body_task_based` | `SimulationMain`, `NBodySimulation`, `UpdateVelocitiesTask`, `UpdatePositionsTask` | Headless simulation using a fixed executor pool and reusable tasks. |
-| `n_body_with_gui` | `SimulationMain`, `SimulationController`, `NBodySimulation`, `SimulationView`, `SimulationPanel`, `SimulationSnapshot`, `State`, `Settings`, `Listener` | Interactive task-based simulation, execution controls, and Swing visualization. |
-
-For N bodies and P workers, range `i` is assigned using integer division:
-
-```java
-int from = i * N / P;
-int to = (i + 1) * N / P; // exclusive
-```
-
-These contiguous ranges cover the bodies without overlap, including when N is not divisible by P. Every worker reads all positions and masses, but updates only the bodies in its range. In the GUI engine, P is capped at N to avoid empty ranges. No thread adds or removes bodies while a simulation is executing.
+| `n_body_with_gui` | `SimulationMain`, `SimulationController`, `NBodySimulation`, `SimulationView`, `SimulationPanel` | Interactive task-based simulation |
 
 ### Platform-thread version
 
