@@ -6,7 +6,8 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Future;
 
 public class ExecuteMultipleTaskListAndWait {
-public static void execute(ExecutorService executor, List<List<Callable<Void>>> taskLists) {
+    // Executes multiple lists of tasks sequentially, waiting for each list to complete before starting the next.
+    public static void execute(ExecutorService executor, List<List<Callable<Void>>> taskLists) {
         try {
             for (List<Callable<Void>> taskList : taskLists) {
                 List<Future<Void>> results = executor.invokeAll(taskList);

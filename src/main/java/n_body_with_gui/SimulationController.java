@@ -3,7 +3,6 @@ package n_body_with_gui;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
-/** A short-lived control monitor; calculations and rendering happen outside its lock. */
 final class SimulationController {
     enum State {
         READY, RUNNING, SUSPENDING, PAUSED, STEPPING, STOPPING,
@@ -15,6 +14,7 @@ final class SimulationController {
     interface Listener {
         // Synchronous acknowledgment: return only after presenting this snapshot.
         void display(SimulationSnapshot snapshot) throws Exception;
+        // Queues a UI update without waiting for the EDT.
         void stateChanged();
     }
 
@@ -27,35 +27,32 @@ final class SimulationController {
         this.listener = listener;
     }
 
-    State getState() {
-        synchronized (this) {
-            return state;
-        }
+    synchronized State getState() {
+        return state;
     }
 
     void start(Settings settings) {
         requestRun(settings, false);
+        listener.stateChanged();
     }
 
     void step(Settings settings) {
         requestRun(settings, true);
+        listener.stateChanged();
     }
 
-    private void requestRun(Settings settings, boolean singleStep) {
-        synchronized (this) {
-            if (state == State.PAUSED) {
-                state = singleStep ? State.STEPPING : State.RUNNING;
-                this.notifyAll();
-            } else if (state == State.READY || state == State.STOPPED
-                    || state == State.COMPLETED) {
-                state = singleStep ? State.STEPPING : State.RUNNING;
-                // Submitting is nonblocking; initialization occurs on the coordinator.
-                coordinator.submit(() -> runSimulation(settings));
-            } else {
-                return;
-            }
+    private synchronized void requestRun(Settings settings, boolean singleStep) {
+        if (state == State.PAUSED) {
+            state = singleStep ? State.STEPPING : State.RUNNING;
+            this.notifyAll();
+        } else if (state == State.READY || state == State.STOPPED
+                || state == State.COMPLETED) {
+            state = singleStep ? State.STEPPING : State.RUNNING;
+            // Submitting is nonblocking; initialization occurs on the coordinator.
+            coordinator.submit(() -> runSimulation(settings));
+        } else {
+            return;
         }
-        listener.stateChanged();
     }
 
     void suspend() {
@@ -85,20 +82,29 @@ final class SimulationController {
         boolean completed = false;
         try (NBodySimulation simulation = new NBodySimulation(settings.numberOfBodies(), settings.numberOfWorkers())) {
             listener.display(simulation.snapshot());
-            for (int i = 0; i < settings.numberOfSteps() && awaitPermission(); i++) {
+            for (int i = 0; i < settings.numberOfSteps(); i++) {
+                // All waiting and pause transitions happen between complete steps.
+                synchronized (this) {
+                    if (i > 0 && state == State.RUNNING) {
+                        this.wait(FRAME_DELAY_MS);
+                    }
+                    // i > 0 means the previously requested single step has finished.
+                    if (state == State.SUSPENDING || (i > 0 && state == State.STEPPING)) {
+                        state = State.PAUSED;
+                    }
+                    listener.stateChanged();
+                    while (state == State.PAUSED) {
+                        this.wait();
+                    }
+                    if (state == State.STOPPING) {
+                        break;
+                    }
+                }
+
                 simulation.step();
                 // A step snapshot is always presented before another step can begin.
                 listener.display(simulation.snapshot());
                 completed = i + 1 == settings.numberOfSteps();
-                synchronized (this) {
-                    if (!completed && (state == State.SUSPENDING || state == State.STEPPING)) {
-                        state = State.PAUSED;
-                    }
-                }
-                listener.stateChanged();
-                if (!completed) {
-                    paceFrames();
-                }
             }
         } catch (Exception ex) {
             // Checked exceptions are required by the Java APIs; recovery is out of scope.
@@ -112,28 +118,4 @@ final class SimulationController {
             listener.stateChanged();
         }
     }
-
-    private boolean awaitPermission() throws InterruptedException {
-        synchronized (this) {
-            if (state == State.SUSPENDING) {
-                state = State.PAUSED;
-            }
-        }
-        listener.stateChanged();
-        synchronized (this) {
-            while (state == State.PAUSED) {
-                this.wait();
-            }
-            return state == State.RUNNING || state == State.STEPPING;
-        }
-    }
-
-    private void paceFrames() throws InterruptedException {
-        synchronized (this) {
-            if (state == State.RUNNING) {
-                this.wait(FRAME_DELAY_MS);
-            }
-        }
-    }
-
 }
