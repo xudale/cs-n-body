@@ -21,13 +21,15 @@ The implementation is based on `sisco.ass2.n_body_seq`, `sisco.monitors.ex_barri
 
 ### Platform-thread version
 
-`NBodySimulation` creates P `SimulationWorker` instances, starts them, and joins them before returning. Each worker repeats the following sequence for M steps:
+`NBodySimulation` creates N `SimulationWorker` instances, starts them. Each worker repeats the following sequence for M steps:
 
 ```text
 Update assigned velocities -> barrier -> update assigned positions -> barrier
 ```
 
-`SimulationBarrier` is a reusable monitor implemented with `synchronized`, `wait()`, and `notifyAll()`. It records the number of arrivals and the current round. The last arriving worker resets the arrival count, advances the round, and wakes the waiting workers. A waiting worker checks its original round in a `while` loop, preventing it from confusing one barrier use with the next. The monitor also provides memory visibility across phase boundaries.
+`SimulationBarrier` is a reusable monitor implemented with `synchronized`, `wait()`, and `notifyAll()`. It records the number of arrivals and the current round. The last arriving worker resets the arrival count, advances the round, and wakes the waiting workers. A waiting worker checks its original round in a `while` loop, preventing it from confusing one barrier use with the next.
+
+![Platform-thread simulation diagram](platformThread.png)
 
 ### Task-based version
 
