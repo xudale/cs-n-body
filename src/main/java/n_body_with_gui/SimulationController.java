@@ -18,7 +18,7 @@ final class SimulationController {
         void stateChanged();
     }
 
-    private static final long FRAME_DELAY_MS = 40;
+    private static final long FRAME_DELAY_MS = 1000 / 60; // 60 fps
     private final Listener listener;
     private final ExecutorService coordinator = Executors.newSingleThreadExecutor();
     private State state = State.READY;
@@ -44,7 +44,7 @@ final class SimulationController {
     private synchronized void requestRun(Settings settings, boolean singleStep) {
         if (state == State.PAUSED) {
             state = singleStep ? State.STEPPING : State.RUNNING;
-            this.notifyAll();
+            this.notify();
         } else if (state == State.READY || state == State.STOPPED
                 || state == State.COMPLETED) {
             state = singleStep ? State.STEPPING : State.RUNNING;
@@ -61,7 +61,7 @@ final class SimulationController {
                 return;
             }
             state = State.SUSPENDING;
-            this.notifyAll();
+            this.notify();
         }
         listener.stateChanged();
     }
@@ -73,7 +73,7 @@ final class SimulationController {
                 return;
             }
             state = State.STOPPING;
-            this.notifyAll();
+            this.notify();
         }
         listener.stateChanged();
     }
@@ -94,6 +94,7 @@ final class SimulationController {
                     }
                     listener.stateChanged();
                     while (state == State.PAUSED) {
+                        // Wait for a resume or step request. 
                         this.wait();
                     }
                     if (state == State.STOPPING) {
