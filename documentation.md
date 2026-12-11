@@ -41,19 +41,14 @@ The task-based version creates one velocity task and one position task for each 
 
 ### GUI version
 
-The GUI follows a Model-View-Controller structure. `NBodySimulation` owns the bodies and calculation pool and exposes a one-step operation. `SimulationController` owns the execution loop and control state. `SimulationView` receives button events, and `SimulationPanel` draws the current snapshot. `Settings` groups the input values, `State` identifies the execution state, and `Listener` connects the controller to the view.
+The GUI is a combination of `n_body_task_based` and `sisco.ass2.n_body_seq`.
 
 Three execution roles cooperate:
 
 - The **EDT** processes user input and accesses Swing components.
 - A **single-thread coordinator executor** runs `runSimulation()` and waits when execution is suspended.
-- A **fixed calculation pool** performs the velocity and position tasks.
-
-The EDT changes the controller state inside synchronized code. Only the coordinator waits on the controller monitor, so control requests use `notify()` to wake it. The coordinator checks the state and waits between complete steps. Numerical calculation and synchronous drawing remain outside the controller lock.
-
-After each step, the engine creates a `SimulationSnapshot` containing immutable position and radius records. The view receives this snapshot through `Listener.display()`, uses `invokeAndWait()` to hand it to the EDT, and calls `paintImmediately()` before returning. This presents each step while the window is visible without exposing mutable bodies to the EDT. State-only component updates use `invokeLater()`. A short timed wait paces continuous execution; it does not guarantee an exact frame rate.
-
-Start creates a new run from `READY`, `STOPPED`, or `COMPLETED`, and resumes the existing run from `PAUSED`. Suspend changes `RUNNING` to `SUSPENDING`; the coordinator enters `PAUSED` at the next step boundary. Step enters `STEPPING`, permits one complete iteration, and then pauses unless the run has completed. Stop enters `STOPPING`, allows an already admitted step to finish, and terminates the run. The calculation executor closes before the state becomes `STOPPED` or `COMPLETED`. Closing the window terminates the application using the professor's `WindowAdapter` and `System.exit(-1)`.
+- A **fixed thread pool** performs the velocity and position tasks.
+- The suspend and resume operations are implemented by calling `wait()` and `notify()`.
 
 ## Behaviour model and correctness properties
 
