@@ -43,8 +43,6 @@ The task-based version creates one velocity task and one position task for each 
 
 The GUI is a combination of `n_body_task_based` and `sisco.ass2.n_body_seq`.
 
-Three execution roles cooperate:
-
 - The **EDT** processes user input and accesses Swing components.
 - A **single-thread coordinator executor** runs `runSimulation()` and waits when execution is suspended.
 - A **fixed thread pool** performs the velocity and position tasks.

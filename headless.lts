@@ -1,0 +1,17 @@
+WORKER(ID=1) =
+    (velocity[ID] -> velocities_ready ->
+     position[ID] -> positions_ready -> WORKER).
+
+||PHASE_SYSTEM = (WORKER(1) || WORKER(2)).
+
+property PHASE_ORDER =
+    (velocity[1] -> V1 | velocity[2] -> V2),
+V1 = (velocity[2] -> VELOCITIES_DONE),
+V2 = (velocity[1] -> VELOCITIES_DONE),
+VELOCITIES_DONE =
+    (position[1] -> P1 | position[2] -> P2),
+P1 = (position[2] -> PHASE_ORDER),
+P2 = (position[1] -> PHASE_ORDER).
+
+||CHECK_PHASES = (PHASE_SYSTEM || PHASE_ORDER).
+progress PHASE_PROGRESS = {positions_ready}
