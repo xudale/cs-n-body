@@ -1,29 +1,29 @@
-WORKER(ID=1) =
-    (velocity[ID] ->
-     velocities_ready ->
-     position[ID] ->
-     positions_ready ->
+const True = 1 
+WORKER(THREAD_ID=0) =
+    (update_velocities[THREAD_ID] ->
+     ready_to_update_positions ->
+     update_positions[THREAD_ID] ->
+     ready_to_update_velocities ->
      WORKER).
 
-||PHASE_SYSTEM = (WORKER(1) || WORKER(2)).
+||CONCURRENT_SYSTEM = (WORKER(1) || WORKER(2)).
 
-// Velocity fluents
-fluent V1_DONE = <velocity[1], positions_ready>
-fluent V2_DONE = <velocity[2], positions_ready>
+property READY_TO_UPDATE_VELOCITIES = (update_velocities[1] -> V1 | update_velocities[2] -> V2),
+V1 = (update_velocities[2] -> READY_TO_UPDATE_POSITIONS),
+V2 = (update_velocities[1] -> READY_TO_UPDATE_POSITIONS),
+READY_TO_UPDATE_POSITIONS = (update_positions[1] -> P1 | update_positions[2] -> P2),
+P1 = (update_positions[2] -> READY_TO_UPDATE_VELOCITIES),
+P2 = (update_positions[1] -> READY_TO_UPDATE_VELOCITIES).
 
-// Position fluents
-fluent P1_DONE = <position[1], velocities_ready> initially 1
-fluent P2_DONE = <position[2], velocities_ready> initially 1
+||CHECK_SYSTEM = (CONCURRENT_SYSTEM || READY_TO_UPDATE_VELOCITIES).
+progress REPETITION = {ready_to_update_positions, ready_to_update_velocities}
 
-// Safety properties
-assert VELOCITY_ORDER =
-    []((position[1] || position[2]) ->
-       (V1_DONE && V2_DONE))
+fluent V1_DONE = <update_velocities[1], ready_to_update_velocities>
+fluent V2_DONE = <update_velocities[2], ready_to_update_velocities>
+fluent P1_DONE = <update_positions[1], ready_to_update_positions> initially True
+fluent P2_DONE = <update_positions[2], ready_to_update_positions> initially True
 
-assert POSITION_ORDER =
-    []((velocity[1] || velocity[2]) ->
-       (P1_DONE && P2_DONE))
-
-// Liveness property
-assert PHASE_PROGRESS =
-    []<>positions_ready
+assert VELOCITY_THEN_POSITION = []((update_positions[1] || update_positions[2]) -> (V1_DONE && V2_DONE))
+assert POSITION_THEN_VELOCITY = []((update_velocities[1] || update_velocities[2]) -> (P1_DONE && P2_DONE))
+assert REPETITION_POSITION = []<>ready_to_update_positions
+assert REPETITION_VELOCITY = []<>ready_to_update_velocities
