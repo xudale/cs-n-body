@@ -1,0 +1,40 @@
+// first component, coordinator
+SIMULATION_CONTROLLER = READY,
+READY = (start -> RUNNING | step -> STEPPING),
+COMPLETED = (start -> RUNNING | step -> STEPPING),
+RUNNING = (wake_up -> 
+            start_calculation -> 
+            end_calculation -> 
+            add_new_frame -> 
+            finish_updating_frame -> 
+            RUNNING 
+            | suspend -> 
+            SUSPENDING 
+            | stop -> STOPPING 
+            |complete -> COMPLETED),
+STEPPING = (start_calculation ->
+            end_calculation ->
+            add_new_frame ->
+            finish_updating_frame ->
+            PAUSED),
+SUSPENDING = (wake_up -> PAUSED | stop -> STOPPING),
+PAUSED = (resume -> RUNNING | step -> STEPPING | stop -> STOPPING),
+
+STOPPING = (wake_up -> READY).
+// second component, EDT
+EDT = (add_new_frame -> 
+        display_new_frame -> 
+        finish_updating_frame -> EDT).
+// third component, thread pool
+WORKER(THREAD_ID=0) =
+    (start_calculation -> 
+     update_velocities[THREAD_ID] ->
+     ready_to_update_positions ->
+     update_positions[THREAD_ID] ->
+     ready_to_update_velocities ->
+     end_calculation -> 
+     WORKER).
+||THREAD_POOL = (WORKER(1) || WORKER(2)).
+// the combination of the coordinator, the EDT, and the thread pool
+||CONCURRENT_SYSTEM = (SIMULATION_CONTROLLER || EDT || THREAD_POOL).
+

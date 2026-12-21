@@ -48,39 +48,48 @@ The GUI is a combination of `n_body_task_based` and `sisco.ass2.n_body_seq`.
 - A **fixed thread pool** performs the velocity and position tasks.
 - The suspend and resume operations are implemented by calling `wait()` and `notify()`.
 
-## Behaviour model and correctness properties
+## FSP and correctness properties
 
 The following FSP models describe synchronization and control flow. They abstract numerical values, individual body accesses, task scheduling details, initialization, and frame timing. They assume that computations and EDT drawing finish normally. They describe the intended protocol rather than proving the Java implementation or its numerical accuracy.
 
-### Simulation-phase model
+### Without visualisation
 
-Two representative workers are sufficient to illustrate the phase dependencies. `velocity[i]` represents worker i's velocity-phase work, and `position[i]` its position-phase work. Both workers share `velocities_ready` and `positions_ready`: in parallel composition, each shared action requires both participants to be ready. These rendezvous abstract the two barrier waits in the platform version, or the coordinator's completion waits in the executor version.
+The following code was copied from `headless.lts`.
 
 ```fsp
-WORKER(ID=1) =
-    (velocity[ID] -> velocities_ready ->
-     position[ID] -> positions_ready -> WORKER).
+const True = 1 
+WORKER(THREAD_ID=0) =
+    (update_velocities[THREAD_ID] ->
+     ready_to_update_positions ->
+     update_positions[THREAD_ID] ->
+     ready_to_update_velocities ->
+     WORKER).
 
-||PHASE_SYSTEM = (WORKER(1) || WORKER(2)).
+||CONCURRENT_SYSTEM = (WORKER(1) || WORKER(2)).
 
-property PHASE_ORDER =
-    (velocity[1] -> V1 | velocity[2] -> V2),
-V1 = (velocity[2] -> VELOCITIES_DONE),
-V2 = (velocity[1] -> VELOCITIES_DONE),
-VELOCITIES_DONE =
-    (position[1] -> P1 | position[2] -> P2),
-P1 = (position[2] -> PHASE_ORDER),
-P2 = (position[1] -> PHASE_ORDER).
+property READY_TO_UPDATE_VELOCITIES = (update_velocities[1] -> V1 | update_velocities[2] -> V2),
+V1 = (update_velocities[2] -> READY_TO_UPDATE_POSITIONS),
+V2 = (update_velocities[1] -> READY_TO_UPDATE_POSITIONS),
+READY_TO_UPDATE_POSITIONS = (update_positions[1] -> P1 | update_positions[2] -> P2),
+P1 = (update_positions[2] -> READY_TO_UPDATE_VELOCITIES),
+P2 = (update_positions[1] -> READY_TO_UPDATE_VELOCITIES).
 
-||CHECK_PHASES = (PHASE_SYSTEM || PHASE_ORDER).
-progress PHASE_PROGRESS = {positions_ready}
+||CHECK_SYSTEM = (CONCURRENT_SYSTEM || READY_TO_UPDATE_VELOCITIES).
+progress REPETITION = {ready_to_update_positions, ready_to_update_velocities}
+
+fluent V1_DONE = <update_velocities[1], ready_to_update_velocities>
+fluent V2_DONE = <update_velocities[2], ready_to_update_velocities>
+fluent P1_DONE = <update_positions[1], ready_to_update_positions> initially True
+fluent P2_DONE = <update_positions[2], ready_to_update_positions> initially True
+
+assert VELOCITY_THEN_POSITION = []((update_positions[1] || update_positions[2]) -> (V1_DONE && V2_DONE))
+assert POSITION_THEN_VELOCITY = []((update_velocities[1] || update_velocities[2]) -> (P1_DONE && P2_DONE))
+assert REPETITION_POSITION = []<>ready_to_update_positions
+assert REPETITION_VELOCITY = []<>ready_to_update_velocities
 ```
 
-`PHASE_ORDER` is a safety observer. It permits both velocity actions in either order, followed by both position actions in either order, before another cycle starts. An unexpected action leads to the observer's implicit error state. `CHECK_PHASES` composes the worker system with this observer. `PHASE_PROGRESS` states that complete position phases recur in the cyclic model, under LTSA's progress-analysis assumptions.
 
-The model repeats indefinitely to cover successive steps with a small state space. In Java, the headless loop stops after M steps. The rendezvous assumes the intended barrier semantics; verification of the monitor implementation itself is a separate task.
-
-### GUI control model
+### GUI
 
 The GUI model distinguishes an idle coordinator from a step already in progress. `begin_step` admits one complete numerical iteration; `display_step` represents that iteration finishing and its snapshot being presented. Requests received during a busy step lead to pending suspension or stopping, allowing that step to finish. `single_step` is the user's Step command, and `paused` is the coordinator acknowledging suspension.
 
