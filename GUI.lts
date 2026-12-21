@@ -1,17 +1,16 @@
 // first component, coordinator
 SIMULATION_CONTROLLER = READY,
 READY = (start -> RUNNING | step -> STEPPING),
-COMPLETED = (start -> RUNNING | step -> STEPPING),
 RUNNING = (wake_up -> 
             start_calculation -> 
             end_calculation -> 
             add_new_frame -> 
-            finish_updating_frame -> 
-            RUNNING 
+            finish_updating_frame ->
+            RUNNING
             | suspend -> 
             SUSPENDING 
-            | stop -> STOPPING 
-            |complete -> COMPLETED),
+            | stop -> 
+            STOPPING),
 STEPPING = (start_calculation ->
             end_calculation ->
             add_new_frame ->
@@ -19,7 +18,6 @@ STEPPING = (start_calculation ->
             PAUSED),
 SUSPENDING = (wake_up -> PAUSED | stop -> STOPPING),
 PAUSED = (resume -> RUNNING | step -> STEPPING | stop -> STOPPING),
-
 STOPPING = (wake_up -> READY).
 // second component, EDT
 EDT = (add_new_frame -> 
@@ -37,4 +35,22 @@ WORKER(THREAD_ID=0) =
 ||THREAD_POOL = (WORKER(1) || WORKER(2)).
 // the combination of the coordinator, the EDT, and the thread pool
 ||CONCURRENT_SYSTEM = (SIMULATION_CONTROLLER || EDT || THREAD_POOL).
+//correntness properties
+property CYCLE = (start_calculation -> 
+    ready_to_update_positions ->
+    ready_to_update_velocities ->
+    end_calculation ->
+    add_new_frame ->
+    display_new_frame ->
+    finish_updating_frame ->
+    CYCLE).
+||CHECK_SYSTEM = (CONCURRENT_SYSTEM || CYCLE).
+assert CALCULATION_COMPLETION =
+    [](start_calculation -> <>end_calculation)
+
+assert FRAME_UPDATE_COMPLETION =
+    [](add_new_frame -> <>finish_updating_frame)
+
+assert CYCLE_COMPLETION =
+    [](start_calculation -> <>finish_updating_frame)
 
