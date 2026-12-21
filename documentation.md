@@ -48,6 +48,8 @@ The GUI is a combination of `n_body_task_based` and `sisco.ass2.n_body_seq`.
 - A **fixed thread pool** performs the velocity and position tasks.
 - The suspend and resume operations are implemented by calling `wait()` and `notify()`.
 
+![Task-based simulation diagram](gui.png)
+
 ## FSP and correctness properties
 
 The following FSP models describe synchronization and control flow. They abstract numerical values, individual body accesses, task scheduling details, initialization, and frame timing. They assume that computations and EDT drawing finish normally. They describe the intended protocol rather than proving the Java implementation or its numerical accuracy.
@@ -88,62 +90,66 @@ assert REPETITION_POSITION = []<>ready_to_update_positions
 assert REPETITION_VELOCITY = []<>ready_to_update_velocities
 ```
 
-
 ### GUI
 
-The GUI model distinguishes an idle coordinator from a step already in progress. `begin_step` admits one complete numerical iteration; `display_step` represents that iteration finishing and its snapshot being presented. Requests received during a busy step lead to pending suspension or stopping, allowing that step to finish. `single_step` is the user's Step command, and `paused` is the coordinator acknowledging suspension.
-
-`IDLE` groups the Java states `READY`, `STOPPED`, and `COMPLETED`, which accept the same commands for a new run. The finite step counter is abstracted: `complete` represents reaching the configured limit at a step boundary. Short cleanup transitions and the initial frame are omitted.
+The following code was copied from `GUI.lts`.
 
 ```fsp
-GUI = IDLE,
-IDLE = (start -> RUNNING | single_step -> ONE),
-RUNNING = (begin_step -> BUSY
-         | suspend -> PAUSED
-         | stop -> IDLE),
-BUSY = (display_step -> BOUNDARY
-      | suspend -> SUSPENDING
-      | stop -> STOPPING),
-BOUNDARY = (begin_step -> BUSY
-          | complete -> IDLE
-          | suspend -> PAUSED
-          | stop -> IDLE),
-SUSPENDING = (display_step -> SINGLE_BOUNDARY
-            | stop -> STOPPING),
-PAUSED = (resume -> RUNNING
-        | single_step -> ONE
-        | stop -> IDLE),
-ONE = (begin_step -> ONE_BUSY | stop -> IDLE),
-ONE_BUSY = (display_step -> SINGLE_BOUNDARY
-          | stop -> STOPPING),
-SINGLE_BOUNDARY = (paused -> PAUSED
-                 | complete -> IDLE
-                 | stop -> IDLE),
-STOPPING = (display_step -> IDLE).
+// first component, coordinator
+SIMULATION_CONTROLLER = READY,
+READY = (start -> RUNNING | step -> STEPPING),
+RUNNING = (wake_up -> 
+            start_calculation -> 
+            end_calculation -> 
+            add_new_frame -> 
+            finish_updating_frame ->
+            RUNNING
+            | suspend -> 
+            SUSPENDING 
+            | stop -> 
+            STOPPING),
+STEPPING = (start_calculation ->
+            end_calculation ->
+            add_new_frame ->
+            finish_updating_frame ->
+            PAUSED),
+SUSPENDING = (wake_up -> PAUSED | stop -> STOPPING),
+PAUSED = (resume -> RUNNING | step -> STEPPING | stop -> STOPPING),
+STOPPING = (wake_up -> READY).
+// second component, EDT
+EDT = (add_new_frame -> 
+        display_new_frame -> 
+        finish_updating_frame -> EDT).
+// third component, thread pool
+WORKER(THREAD_ID=0) =
+    (start_calculation -> 
+     update_velocities[THREAD_ID] ->
+     ready_to_update_positions ->
+     update_positions[THREAD_ID] ->
+     ready_to_update_velocities ->
+     end_calculation -> 
+     WORKER).
+||THREAD_POOL = (WORKER(1) || WORKER(2)).
+// the combination of the coordinator, the EDT, and the thread pool
+||CONCURRENT_SYSTEM = (SIMULATION_CONTROLLER || EDT || THREAD_POOL).
+//correntness properties
+property CYCLE = (start_calculation -> 
+    ready_to_update_positions ->
+    ready_to_update_velocities ->
+    end_calculation ->
+    add_new_frame ->
+    display_new_frame ->
+    finish_updating_frame ->
+    CYCLE).
+||CHECK_SYSTEM = (CONCURRENT_SYSTEM || CYCLE).
+assert CALCULATION_COMPLETION =
+    [](start_calculation -> <>end_calculation)
 
-property SINGLE_STEP = NORMAL,
-NORMAL = (single_step -> ALLOW_ONE
-         | {start,resume,stop,complete,begin_step} -> NORMAL),
-ALLOW_ONE = (begin_step -> USED
-            | single_step -> ALLOW_ONE
-            | {start,resume,stop,complete} -> NORMAL),
-USED = (single_step -> ALLOW_ONE
-       | {start,resume,stop,complete} -> NORMAL).
+assert FRAME_UPDATE_COMPLETION =
+    [](add_new_frame -> <>finish_updating_frame)
 
-||CHECK_GUI = (GUI || SINGLE_STEP).
+assert CYCLE_COMPLETION =
+    [](start_calculation -> <>finish_updating_frame)
 ```
 
-`SINGLE_STEP` observes the user commands and `begin_step` actions. After `single_step`, it permits at most one `begin_step` until another command explicitly authorizes work or ends the run. A second unrequested `begin_step` leads to an error. If Stop does not intervene and calculations finish normally, the Step command executes one iteration and returns to a paused or completed state.
 
-### Correctness properties
-
-1. **Phase ordering:** no position-phase work occurs before all velocity-phase work for that iteration has finished. No next-iteration velocity work occurs before all positions have been updated. `PHASE_ORDER` expresses this ordering in the abstract model.
-2. **Exclusive update ownership:** each body belongs to exactly one range, so each phase has one writer per updated body. This follows from range partitioning; it is not checked by the field-free FSP models.
-3. **Single-step control:** one Step request cannot cause multiple iterations without further authorization. This is expressed by `SINGLE_STEP`.
-4. **Suspension and stopping:** once pause is acknowledged, no new step begins before Resume or Step. A Stop request prevents further steps after an already admitted step finishes. The GUI model represents these transitions explicitly.
-5. **Consistent visualization:** each displayed snapshot belongs to a completed step and is independent of later mutations. Snapshot copying and EDT-only drawing implement this property; the phase-level FSP model does not check Swing internals.
-6. **Progress under normal execution:** workers can repeatedly complete both phases without internal deadlock. A continuously running finite simulation should finish, provided computations terminate and participating threads receive execution time. Waiting for user input in a suspended GUI is intentional, so unconditional simulation progress is not required for the GUI model.
-
-The models above were compiled with the LTSA tool supplied in the course repository. Safety/deadlock analysis of `CHECK_PHASES` and `CHECK_GUI` reported no deadlocks or errors; progress analysis of `CHECK_PHASES` reported no progress violations. These results apply to the stated abstractions only. Java-level JPF verification and performance measurements remain separate, later parts of the report.
-
-FSP syntax reference: [LTSA FSP Language Specification](https://www.doc.ic.ac.uk/ltsa/eclipse/help/appendix_b___fsp_language_spec.htm).
