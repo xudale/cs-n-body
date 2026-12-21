@@ -152,4 +152,71 @@ assert CYCLE_COMPLETION =
     [](start_calculation -> <>finish_updating_frame)
 ```
 
+## Performance tests
+
+The experiments compare the sequential, platform-thread, and task-based implementations without the GUI. They measure speedup over sequential execution and scalability as the worker count increases.
+
+### Environment and configuration
+
+| Item | Value |
+| --- | --- |
+| Mac model | MacBook Pro, 2020 |
+| CPU model | 2 GHz Quad-Core Intel Core i5 |
+| Physical CPU cores | 4 |
+| Logical processors | 8 |
+| Memory | 16GB |
+| macOS version | 26.7.3 |
+| Java version and JVM | 21.0.11 |
+| Simulation steps | 500 |
+| Measured runs per configuration | 5 |
+
+N denotes the number of bodies, M the number of steps, and P the number of workers. C is the number of logical processors available to Java. Changing P measures worker-count scalability on this Mac; it does not change the machine's physical core count.
+
+### Experiment 1: comparison with sequential execution
+
+| Bodies | Implementation | Workers | Run 1 | Run 2 | Run 3 | Run 4 | Run 5 | Median time | Speedup |
+| ---: | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 1000 | Sequential | 1 | 4 | 3 | 3 | 4 | 4 | 3.6 | 1.00 |
+| 1000 | Platform threads | 9 | 1 | 1 | 2 | 3 | 2 | 1.8 | 2 |
+| 1000 | Task-based | 9 | 2 | 1 | 2 | 1 | 3 | 1.8 | 2 |
+| 3000 | Sequential | 1 | 34 | 35 | 34 | 34 | 35 | 34.4 | 1.00 |
+| 3000 | Platform threads | 9 | 16 | 12 | 16 | 15 | 15 | 14.8 | 2.32 |
+| 3000 | Task-based | 9 | 12 | 12 | 14 | 12 | 16 | 13.2 | 2.61 |
+| 5000 | Sequential | 1 | 107 | 107 | 109 | 100 | 109 | 106.4 | 1.00 |
+| 5000 | Platform threads | 9 | 39 | 41 | 41 | 42 | 45 | 41.6 | 2.56 |
+| 5000 | Task-based | 9 | 45 | 40 | 42 | 39 | 40 | 43.2 | 2.46 |
+
+```text
+Speedup = sequential median time / concurrent median time
+```
+
+### Experiment 2: scalability with worker count
+
+Keep Number = 3000 and M = 500 fixed.
+
+| Implementation | Workers | Run 1 | Run 2 | Run 3 | Run 4 | Run 5 | Median time | Speedup | Efficiency (%) |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Platform threads | 1 | — | — | — | — | — | — | — | — |
+| Platform threads | 2 | — | — | — | — | — | — | — | — |
+| Platform threads | 4 | — | — | — | — | — | — | — | — |
+| Platform threads | 8 | — | — | — | — | — | — | — | — |
+| Platform threads | 9 | — | — | — | — | — | — | — | — |
+| Platform threads | 16 | — | — | — | — | — | — | — | — |
+| Task-based | 1 | — | — | — | — | — | — | — | — |
+| Task-based | 2 | — | — | — | — | — | — | — | — |
+| Task-based | 4 | — | — | — | — | — | — | — | — |
+| Task-based | 8 | — | — | — | — | — | — | — | — |
+| Task-based | 9 | — | — | — | — | — | — | — | — |
+| Task-based | 16 | — | — | — | — | — | — | — | — |
+
+Use the sequential baseline, including when P = 1. A concurrent version with one worker still incurs coordination overhead and is a separate measurement from the sequential implementation.
+
+```text
+Speedup(P) = sequential median time / concurrent median time(P)
+Efficiency(P) = Speedup(P) / P × 100%
+```
+
+
+### conclusions
+
 
