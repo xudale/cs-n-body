@@ -170,8 +170,6 @@ The experiments compare the sequential, platform-thread, and task-based implemen
 | Simulation steps | 500 |
 | Measured runs per configuration | 5 |
 
-N denotes the number of bodies, M the number of steps, and P the number of workers. C is the number of logical processors available to Java. Changing P measures worker-count scalability on this Mac; it does not change the machine's physical core count.
-
 ### Experiment 1: comparison with sequential execution
 
 | Bodies | Implementation | Workers | Run 1 | Run 2 | Run 3 | Run 4 | Run 5 | Median time | Speedup |
@@ -192,24 +190,22 @@ Speedup = sequential median time / concurrent median time
 
 ### Experiment 2: scalability with worker count
 
-Keep Number = 3000 and M = 500 fixed.
+The number of bodies is 3000 and the number of steps is 500.
 
 | Implementation | Workers | Run 1 | Run 2 | Run 3 | Run 4 | Run 5 | Median time | Speedup | Efficiency (%) |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| Platform threads | 1 | — | — | — | — | — | — | — | — |
-| Platform threads | 2 | — | — | — | — | — | — | — | — |
-| Platform threads | 4 | — | — | — | — | — | — | — | — |
-| Platform threads | 8 | — | — | — | — | — | — | — | — |
-| Platform threads | 9 | — | — | — | — | — | — | — | — |
-| Platform threads | 16 | — | — | — | — | — | — | — | — |
-| Task-based | 1 | — | — | — | — | — | — | — | — |
-| Task-based | 2 | — | — | — | — | — | — | — | — |
-| Task-based | 4 | — | — | — | — | — | — | — | — |
-| Task-based | 8 | — | — | — | — | — | — | — | — |
-| Task-based | 9 | — | — | — | — | — | — | — | — |
-| Task-based | 16 | — | — | — | — | — | — | — | — |
-
-Use the sequential baseline, including when P = 1. A concurrent version with one worker still incurs coordination overhead and is a separate measurement from the sequential implementation.
+| Platform threads | 1 | 32 | 34 | 34 | 34 | 33 | 33.4 | 1.03 | 103% |
+| Platform threads | 2 | 17 | 17 | 17 | 17 | 17 | 17 | 2.02 | 101% |
+| Platform threads | 4 | 9 | 10 | 10 | 10 | 11 | 10 | 3.44 | 86% |
+| Platform threads | 8 | 10 | 10 | 10 | 10 | 9 | 9.8 | 3.51 | 43.88% |
+| Platform threads | 9 | 10 | 10 | 10 | 10 | 10 | 10 | 3.44 | 38.22% |
+| Platform threads | 16 | 9 | 10 | 10 | 10 | 10 | 9.8 | 3.51 | 21.94% |
+| Task-based | 1 | 33 | 34 | 34 | 35 | 34 | 34 | 1.01 | 101% |
+| Task-based | 2 | 17 | 17 | 17 | 17 | 17 | 17 | 2.02 | 101% |
+| Task-based | 4 | 10 | 11 | 11 | 11 | 12 | 11 | 3.13 | 78.25% |
+| Task-based | 8 | 9 | 9 | 9 | 9 | 10 | 9.2 | 3.74 | 46.75% |
+| Task-based | 9 | 10 | 10 | 10 | 10 | 10 | 10 | 3.44 | 38.22% |
+| Task-based | 16 | 9 | 9 | 9 | 9 | 10 | 9.2 | 3.74 | 23.38% |
 
 ```text
 Speedup(P) = sequential median time / concurrent median time(P)
