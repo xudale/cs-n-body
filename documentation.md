@@ -167,52 +167,52 @@ The experiments compare the sequential, platform-thread, and task-based implemen
 | Memory | 16GB |
 | macOS version | 26.7.3 |
 | Java version and JVM | 21.0.11 |
-| Simulation steps | 500 |
-| Measured runs per configuration | 5 |
 
 ### Experiment 1: comparison with sequential execution
+Each simulation is run five times with 500 simulation steps. All execution times are in seconds. The reported mean is the arithmetic average of the five runs.
 
-| Bodies | Implementation | Workers | Run 1 | Run 2 | Run 3 | Run 4 | Run 5 | Median time | Speedup |
+| Bodies | Implementation | Workers | Run 1 | Run 2 | Run 3 | Run 4 | Run 5 | Mean time (s) | Speedup |
 | ---: | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
 | 1000 | Sequential | 1 | 4 | 3 | 3 | 4 | 4 | 3.6 | 1.00 |
-| 1000 | Platform threads | 9 | 1 | 1 | 2 | 3 | 2 | 1.8 | 2 |
-| 1000 | Task-based | 9 | 2 | 1 | 2 | 1 | 3 | 1.8 | 2 |
+| 1000 | Platform threads | 9 | 1 | 1 | 2 | 3 | 2 | 1.8 | 2.00 |
+| 1000 | Task-based | 9 | 2 | 1 | 2 | 1 | 3 | 1.8 | 2.00 |
 | 3000 | Sequential | 1 | 34 | 35 | 34 | 34 | 35 | 34.4 | 1.00 |
 | 3000 | Platform threads | 9 | 16 | 12 | 16 | 15 | 15 | 14.8 | 2.32 |
 | 3000 | Task-based | 9 | 12 | 12 | 14 | 12 | 16 | 13.2 | 2.61 |
 | 5000 | Sequential | 1 | 107 | 107 | 109 | 100 | 109 | 106.4 | 1.00 |
 | 5000 | Platform threads | 9 | 39 | 41 | 41 | 42 | 45 | 41.6 | 2.56 |
-| 5000 | Task-based | 9 | 45 | 40 | 42 | 39 | 40 | 43.2 | 2.46 |
+| 5000 | Task-based | 9 | 45 | 40 | 42 | 39 | 40 | 41.2 | 2.58 |
 
 ```text
-Speedup = sequential median time / concurrent median time
+Speedup = sequential mean time / concurrent mean time
 ```
 
 ### Experiment 2: scalability with worker count
 
-The number of bodies is 3000 and the number of steps is 500.
+The number of bodies is 3000 and the number of steps is 500. Speedup is calculated against the sequential mean of 34.4 seconds from Experiment 1.
 
-| Implementation | Workers | Run 1 | Run 2 | Run 3 | Run 4 | Run 5 | Median time | Speedup | Efficiency (%) |
+| Implementation | Workers | Run 1 | Run 2 | Run 3 | Run 4 | Run 5 | Mean time (s) | Speedup | Efficiency (%) |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| Platform threads | 1 | 32 | 34 | 34 | 34 | 33 | 33.4 | 1.03 | 103% |
-| Platform threads | 2 | 17 | 17 | 17 | 17 | 17 | 17 | 2.02 | 101% |
-| Platform threads | 4 | 9 | 10 | 10 | 10 | 11 | 10 | 3.44 | 86% |
+| Platform threads | 1 | 32 | 34 | 34 | 34 | 33 | 33.4 | 1.03 | 102.99% |
+| Platform threads | 2 | 17 | 17 | 17 | 17 | 17 | 17 | 2.02 | 101.18% |
+| Platform threads | 4 | 9 | 10 | 10 | 10 | 11 | 10 | 3.44 | 86.00% |
 | Platform threads | 8 | 10 | 10 | 10 | 10 | 9 | 9.8 | 3.51 | 43.88% |
 | Platform threads | 9 | 10 | 10 | 10 | 10 | 10 | 10 | 3.44 | 38.22% |
 | Platform threads | 16 | 9 | 10 | 10 | 10 | 10 | 9.8 | 3.51 | 21.94% |
-| Task-based | 1 | 33 | 34 | 34 | 35 | 34 | 34 | 1.01 | 101% |
-| Task-based | 2 | 17 | 17 | 17 | 17 | 17 | 17 | 2.02 | 101% |
-| Task-based | 4 | 10 | 11 | 11 | 11 | 12 | 11 | 3.13 | 78.25% |
-| Task-based | 8 | 9 | 9 | 9 | 9 | 10 | 9.2 | 3.74 | 46.75% |
+| Task-based | 1 | 33 | 34 | 34 | 35 | 34 | 34 | 1.01 | 101.18% |
+| Task-based | 2 | 17 | 17 | 17 | 17 | 17 | 17 | 2.02 | 101.18% |
+| Task-based | 4 | 10 | 11 | 11 | 11 | 12 | 11 | 3.13 | 78.18% |
+| Task-based | 8 | 9 | 9 | 9 | 9 | 10 | 9.2 | 3.74 | 46.74% |
 | Task-based | 9 | 10 | 10 | 10 | 10 | 10 | 10 | 3.44 | 38.22% |
-| Task-based | 16 | 9 | 9 | 9 | 9 | 10 | 9.2 | 3.74 | 23.38% |
+| Task-based | 16 | 9 | 9 | 9 | 9 | 10 | 9.2 | 3.74 | 23.37% |
 
 ```text
-Speedup(P) = sequential median time / concurrent median time(P)
+Speedup(P) = sequential mean time / concurrent mean time(P)
 Efficiency(P) = Speedup(P) / P × 100%
 ```
 
+### Conclusions
 
-### conclusions
+Both concurrent implementations improve performance compared with the sequential version. In Experiment 1, both achieve a speedup of 2.00 with 1000 bodies. With 3000 bodies, the platform-thread and task-based versions achieve speedups of 2.32 and 2.61 respectively. With 5000 bodies, they achieve speedups of 2.56 and 2.58 respectively. 
 
-
+Experiment 2 shows that most of the improvement is obtained by increasing the worker count from one to four. With four workers, the platform-thread version achieves a speedup of 3.44 and the task-based version 3.13. Increasing to eight workers provides smaller additional gains: 3.51 and 3.74 respectively. Sixteen workers produce the same mean times as eight workers, and nine workers do not improve on eight. Additional workers do not provide proportional additional computing capacity.
