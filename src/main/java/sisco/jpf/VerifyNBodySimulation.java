@@ -4,7 +4,7 @@ import gov.nasa.jpf.vm.Verify;
 import n_body_platform_thread.SimulationBarrier;
 
 public final class VerifyNBodySimulation {
-    // The implementation is not important, but we need to have a reference implementation to compare against.
+    // The logic is not important, we just need to calculate velocities and positions in a way that is deterministic and can be verified.
     private static void updateVelocity(int[] positions, int[] velocities, int i) {
         int acceleration = 0;
         for (int j = 0; j < positions.length; j++) {
@@ -14,7 +14,7 @@ public final class VerifyNBodySimulation {
         }
         velocities[i] += acceleration;
     }
-    
+    // not important, too
     private static void updatePosition(int[] positions, int[] velocities, int i) {
         positions[i] += velocities[i];
     }
@@ -79,7 +79,7 @@ public final class VerifyNBodySimulation {
 
     public static void main(String[] args) throws InterruptedException {
         int numberOfBodies = Verify.getInt(2, 3);
-        int numberOfWorkers = Verify.getInt(1, 2);
+        int numberOfWorkers = Verify.getInt(1, 3);
         int numberOfSteps = Verify.getInt(2, 3);
  
         int[] positions = new int[numberOfBodies];

@@ -1,3 +1,7 @@
+# Assignment 02: Concurrent N-Body Simulation
+
+**Authors:** Pengyue Xu · Manting Cai · Liang Zhao
+
 ## Problem analysis
 
 The body list can be divided into disjoint ranges assigned to different threads. Each thread reads all bodies' positions but updates only the bodies in its assigned range.
@@ -225,14 +229,14 @@ A simplified model of the headless platform-thread version is implemented in `sr
 
 Based on the `README.md` files in lab-activity-06 and lab-activity-07. After run
 
-```docker-compose run --rm -v <path to SISCO repo>/sisco-2026-2027/lab-activities/lab-activity-07/sisco-jpf:/home/sisco-jpf jpf-dev```
+```bash
+docker-compose run --rm -v /Users/apple/Documents/ConcurrentSystems/cs-n-body:/home/sisco-jpf jpf-dev
+```
 
-to start a container. In the container, run
+to start a container. In the container, change the current directory to `/home/sisco-jpf`, then run
 
 ```bash
 javac   -d /home/sisco-jpf/target/classes   -classpath /home/sisco-jpf/target/classes:/home/sisco-jpf/lib/jpf.jar   /home/sisco-jpf/src/main/java/n_body_platform_thread/SimulationBarrier.java   /home/sisco-jpf/src/main/java/sisco/jpf/*.java
-
-
 java -jar /home/jpf-core/build/RunJPF.jar   src/main/java/sisco/jpf/VerifyNBodySimulation.jpf
 ```
 
