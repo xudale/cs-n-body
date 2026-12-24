@@ -1,8 +1,10 @@
 package n_body_task_based;
 
+import java.util.Random;
+
 public final class SimulationMain {
     public static void main(String[] args) {
-        int numberOfBodies = 5000;
+        int numberOfBodies = new Random().nextInt(5000) + 1;
         int numberOfSteps = 100;
         int numberOfWorkers = Runtime.getRuntime().availableProcessors() + 1;
 
