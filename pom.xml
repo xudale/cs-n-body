@@ -17,6 +17,15 @@
 
   <dependencies>
 
+    <!-- Local course library used by the JPF verification model. -->
+    <dependency>
+      <groupId>gov.nasa.jpf</groupId>
+      <artifactId>jpf-core</artifactId>
+      <version>8.0</version>
+      <scope>system</scope>
+      <systemPath>${project.basedir}/lib/jpf.jar</systemPath>
+    </dependency>
+
   </dependencies>
 
   <build>

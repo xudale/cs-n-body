@@ -216,3 +216,26 @@ Efficiency(P) = Speedup(P) / P × 100%
 Both concurrent implementations improve performance compared with the sequential version. In Experiment 1, both achieve a speedup of 2.00 with 1000 bodies. With 3000 bodies, the platform-thread and task-based versions achieve speedups of 2.32 and 2.61 respectively. With 5000 bodies, they achieve speedups of 2.56 and 2.58 respectively. 
 
 Experiment 2 shows that most of the improvement is obtained by increasing the worker count from one to four. With four workers, the platform-thread version achieves a speedup of 3.44 and the task-based version 3.13. Increasing to eight workers provides smaller additional gains: 3.51 and 3.74 respectively. Sixteen workers produce the same mean times as eight workers, and nine workers do not improve on eight. Additional workers do not provide proportional additional computing capacity.
+
+## JPF verification
+
+A simplified model of the headless platform-thread version is implemented in `src/main/java/sisco/jpf/VerifyNBodySimulation.java`. It uses ordinary threads and the actual `n_body_platform_thread.SimulationBarrier`. 
+
+### Running inside the container
+
+Based on the `README.md` files in lab-activity-06 and lab-activity-07. After run
+
+```docker-compose run --rm -v <path to SISCO repo>/sisco-2026-2027/lab-activities/lab-activity-07/sisco-jpf:/home/sisco-jpf jpf-dev```
+
+to start a container. In the container, run
+
+```bash
+javac   -d /home/sisco-jpf/target/classes   -classpath /home/sisco-jpf/target/classes:/home/sisco-jpf/lib/jpf.jar   /home/sisco-jpf/src/main/java/n_body_platform_thread/SimulationBarrier.java   /home/sisco-jpf/src/main/java/sisco/jpf/*.java
+
+
+java -jar /home/jpf-core/build/RunJPF.jar   src/main/java/sisco/jpf/VerifyNBodySimulation.jpf
+```
+
+### Results and 
+
+![Task-based simulation diagram](jpf.png)
