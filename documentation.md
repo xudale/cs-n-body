@@ -56,8 +56,6 @@ The GUI is a combination of `n_body_task_based` and `sisco.ass2.n_body_seq`.
 
 ## FSP and correctness properties
 
-The following FSP models describe synchronization and control flow. They abstract numerical values, individual body accesses, task scheduling details, initialization, and frame timing. They assume that computations and EDT drawing finish normally. They describe the intended protocol rather than proving the Java implementation or its numerical accuracy.
-
 ### Without visualisation
 
 The following code was copied from `headless.lts`.
@@ -170,12 +168,12 @@ The experiments compare the sequential, platform-thread, and task-based implemen
 | Logical processors | 8 |
 | Memory | 16GB |
 | macOS version | 26.7.3 |
-| Java version and JVM | 21.0.11 |
+| Java version | 21.0.11 |
 
 ### Experiment 1: comparison with sequential execution
 Each simulation is run five times with 500 simulation steps. All execution times are in seconds. The reported mean is the arithmetic average of the five runs.
 
-| Bodies | Implementation | Workers | Run 1 | Run 2 | Run 3 | Run 4 | Run 5 | Mean time (s) | Speedup |
+| Body Count | Implementation | Worker Count | Run 1 | Run 2 | Run 3 | Run 4 | Run 5 | Mean time (s) | Speedup |
 | ---: | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
 | 1000 | Sequential | 1 | 4 | 3 | 3 | 4 | 4 | 3.6 | 1.00 |
 | 1000 | Platform threads | 9 | 1 | 1 | 2 | 3 | 2 | 1.8 | 2.00 |
@@ -195,7 +193,7 @@ Speedup = sequential mean time / concurrent mean time
 
 The number of bodies is 3000 and the number of steps is 500. Speedup is calculated against the sequential mean of 34.4 seconds from Experiment 1.
 
-| Implementation | Workers | Run 1 | Run 2 | Run 3 | Run 4 | Run 5 | Mean time (s) | Speedup | Efficiency (%) |
+| Implementation | Worker Count | Run 1 | Run 2 | Run 3 | Run 4 | Run 5 | Mean time (s) | Speedup | Efficiency (%) |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
 | Platform threads | 1 | 32 | 34 | 34 | 34 | 33 | 33.4 | 1.03 | 102.99% |
 | Platform threads | 2 | 17 | 17 | 17 | 17 | 17 | 17 | 2.02 | 101.18% |
@@ -211,8 +209,8 @@ The number of bodies is 3000 and the number of steps is 500. Speedup is calculat
 | Task-based | 16 | 9 | 9 | 9 | 9 | 10 | 9.2 | 3.74 | 23.37% |
 
 ```text
-Speedup(P) = sequential mean time / concurrent mean time(P)
-Efficiency(P) = Speedup(P) / P × 100%
+Speedup = sequential mean time / concurrent mean time
+Efficiency = Speedup / Worker Count × 100%
 ```
 
 ### Conclusions
@@ -223,7 +221,7 @@ Experiment 2 shows that most of the improvement is obtained by increasing the wo
 
 ## JPF verification
 
-A simplified model of the headless platform-thread version is implemented in `src/main/java/sisco/jpf/VerifyNBodySimulation.java`. It uses ordinary threads and the actual `n_body_platform_thread.SimulationBarrier`. 
+A simplified model of the headless platform-thread version is implemented in `src/main/java/sisco/jpf/VerifyNBodySimulation.java`. It uses platform threads and `n_body_platform_thread.SimulationBarrier`. 
 
 ### Running inside the container
 
@@ -240,6 +238,6 @@ javac   -d /home/sisco-jpf/target/classes   -classpath /home/sisco-jpf/target/cl
 java -jar /home/jpf-core/build/RunJPF.jar   src/main/java/sisco/jpf/VerifyNBodySimulation.jpf
 ```
 
-### Results and 
+### Results
 
 ![Task-based simulation diagram](jpf.png)
